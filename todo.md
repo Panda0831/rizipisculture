@@ -41,10 +41,10 @@
 - [x] Modèle `Bassin` (nom, type, superficie, capacité, exploitation_id)
 - [x] Relation Exploitation -> Bassins
 - [x] Migration et factory de `Bassin`
-- [ ] CRUD Bassins par exploitation
-- [ ] Gestion des types de bassins (étang, vivier, bac, etc.)
-- [ ] Validation et règles métier
-- [ ] Tests associés
+- [x] CRUD Bassins par exploitation
+- [x] Gestion des types de bassins (étang, vivier, bac, etc.)
+- [x] Validation et règles métier
+- [x] Tests associés
 
 ## Sprint 3 : Espèces et cycles d'élevage (En cours — modèle fait)
 
@@ -52,47 +52,49 @@
 - [x] Modèle `CycleElevage` (date début/fin, statut, effectif, bassin_id, espece_id)
 - [x] Migrations et factories des deux modèles
 - [x] Relations `Bassin.cycleElevages()`, `Bassin.cycleEnCours()`, `Espece.cycleElevages()`
-- [ ] CRUD Espèces et cycles d'élevage
+- [x] CRUD Espèces et cycles d'élevage
 - [ ] Gestion des cycles d'élevage (ouverture/fermeture)
 - [x] Règle métier : au plus un cycle `en_cours` par bassin (index unique partiel en BDD, testé)
 - [ ] Validation Form Request de l'unicité du cycle actif (message utilisateur propre)
 - [ ] Suivi de l'effectif (depuis mortalités et récoltes)
 - [ ] Historique par bassin/exploitation
-- [ ] Tests
+- [x] Tests
 
 ## Sprint 4 : Alimentation et intrants (En cours — modèle fait)
 
 - [x] Modèle `Aliment` avec migration, factory et relation à `Exploitation`
 - [x] Modèle `DistributionAliment` avec migration et factory (prix et montant historisés)
-- [ ] CRUD Aliments et distributions
+- [x] CRUD Aliments et distributions
 - [ ] Suivi de la consommation
 - [ ] Calculs de taux de conversion alimentaire (FCR)
-- [ ] Gestion des stocks d'aliments (StockService, transaction, refus du stock négatif)
+- [x] Gestion des stocks d'aliments (StockService, transaction, refus du stock négatif)
+- [x] Ajustement atomique du stock à la création, modification et suppression d'une distribution
+- [x] Verrouillage des aliments pendant les mouvements de stock (`lockForUpdate`)
 - [ ] Alertes stock faible
-- [ ] Tests
+- [x] Tests
 
 ## Sprint 5 : Qualité de l'eau et suivi sanitaire (En cours — modèle fait)
 
 - [x] Modèle `PrelevementEau` (pH, température, oxygène, ammoniac, nitrites, nitrates, transparence)
 - [x] Modèle `Traitement` (interventions sanitaires, rattachées au bassin)
 - [x] Migrations et factories des deux modèles
-- [ ] Saisie des prélèvements et traitements (CRUD)
+- [x] Saisie des prélèvements et traitements (CRUD)
 - [ ] Graphiques de suivi qualité eau
 - [ ] Alertes seuils critiques (ex. oxygène < 3 mg/L)
 - [ ] Carnet sanitaire
-- [ ] Tests
+- [x] Tests
 
 ## Sprint 6 : Récoltes, ventes et traçabilité (En cours — modèle fait)
 
 - [x] Modèle `Recolte` (date, type, quantité, poids moyen, cycle_elevage_id)
 - [x] Modèle `Vente` (client, quantité, prix unitaire, montant, mode de paiement, statut)
 - [x] Migrations et factories des deux modèles
-- [ ] CRUD Récoltes et ventes
+- [x] CRUD Récoltes et ventes
 - [ ] Calcul de rentabilité par cycle
 - [ ] Traçabilité (de l'alevin à la vente)
 - [ ] Facturation basique
 - [ ] Rapports et tableaux de bord
-- [ ] Tests
+- [x] Tests
 
 ## Sprint 7 : Tableau de bord et rapports (À faire)
 

@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\DistributionAliment;
 use App\Models\User;
+use App\Services\StockService;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class DistributionAlimentController extends ApiResourceController
@@ -48,20 +51,49 @@ class DistributionAlimentController extends ApiResourceController
         );
     }
 
-    protected function prepareForStore(array $data, User $user): array
+    public function store(Request $request): JsonResponse
     {
-        return $this->withTotal($data);
+        $user = $request->user();
+        $data = $request->validate($this->rules($user));
+        $this->validateBusinessRules($data, $user);
+
+        $distribution = app(StockService::class)->createDistribution($data);
+
+        return response()->json($distribution, 201);
     }
 
-    protected function prepareForUpdate(array $data, User $user, Model $record): array
+    public function update(Request $request, int $id): JsonResponse
     {
-        return $this->withTotal(array_replace($record->getAttributes(), $data));
+        $user = $request->user();
+        $record = $this->findForUser($user, $id);
+        $rules = $this->rules($user);
+
+        foreach ($rules as $field => $fieldRules) {
+            $rules[$field] = array_map(
+                static fn (mixed $rule): mixed => $rule === 'required' ? 'sometimes' : $rule,
+                (array) $fieldRules,
+            );
+        }
+
+        $data = $request->validate($rules);
+        $this->validateBusinessRules(array_replace($record->getAttributes(), $data), $user, $record);
+        $distribution = app(StockService::class)->updateDistribution($record, $data);
+
+        return response()->json($distribution);
     }
 
-    private function withTotal(array $data): array
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $data['montant_total'] = round((float) $data['quantite_kg'] * (float) $data['prix_unitaire_kg'], 2);
+        $record = $this->findForUser($request->user(), $id);
 
-        return $data;
+        try {
+            app(StockService::class)->deleteDistribution($record);
+        } catch (QueryException) {
+            return response()->json([
+                'message' => 'Cette ressource est encore utilisée et ne peut pas être supprimée.',
+            ], 409);
+        }
+
+        return response()->json(null, 204);
     }
 }
