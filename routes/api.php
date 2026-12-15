@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 // starts Laravel's session and validates the XSRF token so Breeze authentication
 // can protect these routes with the existing session guard.
 Route::middleware(['web', 'auth'])->group(function (): void {
+    Route::get('cycles-elevage/{cycle}/consommation', [CycleElevageController::class, 'consommation']);
+
     Route::apiResources([
         'exploitations' => ExploitationController::class,
         'bassins' => BassinController::class,

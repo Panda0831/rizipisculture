@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\CycleElevage;
+use App\Models\DistributionAliment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class CycleElevageController extends ApiResourceController
@@ -40,6 +43,34 @@ class CycleElevageController extends ApiResourceController
             'bassin.exploitation',
             fn (Builder $query) => $query->where('user_id', $user->id),
         );
+    }
+
+    public function consommation(Request $request, int $cycle): JsonResponse
+    {
+        $record = $this->query($request->user())->findOrFail($cycle);
+        $feeds = DistributionAliment::query()
+            ->where('cycle_elevage_id', $record->id)
+            ->join('aliments', 'aliments.id', '=', 'distribution_aliments.aliment_id')
+            ->selectRaw('distribution_aliments.aliment_id, aliments.nom as aliment_nom, COUNT(*) as nombre_distributions, SUM(distribution_aliments.quantite_kg) as quantite_totale_kg, SUM(distribution_aliments.montant_total) as montant_total, MAX(distribution_aliments.date_distribution) as derniere_distribution')
+            ->groupBy('distribution_aliments.aliment_id', 'aliments.nom')
+            ->orderBy('aliments.nom')
+            ->get()
+            ->map(static fn ($feed): array => [
+                'aliment_id' => (int) $feed->aliment_id,
+                'aliment_nom' => $feed->aliment_nom,
+                'nombre_distributions' => (int) $feed->nombre_distributions,
+                'quantite_totale_kg' => (float) $feed->quantite_totale_kg,
+                'montant_total' => (float) $feed->montant_total,
+                'derniere_distribution' => $feed->derniere_distribution,
+            ]);
+
+        return response()->json([
+            'cycle_id' => $record->id,
+            'nombre_distributions' => $feeds->sum('nombre_distributions'),
+            'quantite_totale_kg' => round($feeds->sum('quantite_totale_kg'), 2),
+            'montant_total' => round($feeds->sum('montant_total'), 2),
+            'aliments' => $feeds->values(),
+        ]);
     }
 
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void

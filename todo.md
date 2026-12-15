@@ -65,12 +65,12 @@
 - [x] Modèle `Aliment` avec migration, factory et relation à `Exploitation`
 - [x] Modèle `DistributionAliment` avec migration et factory (prix et montant historisés)
 - [x] CRUD Aliments et distributions
-- [ ] Suivi de la consommation
+- [x] Suivi de la consommation par cycle (quantités, coûts et ventilation par aliment)
 - [ ] Calculs de taux de conversion alimentaire (FCR)
 - [x] Gestion des stocks d'aliments (StockService, transaction, refus du stock négatif)
 - [x] Ajustement atomique du stock à la création, modification et suppression d'une distribution
 - [x] Verrouillage des aliments pendant les mouvements de stock (`lockForUpdate`)
-- [ ] Alertes stock faible
+- [x] Alertes stock faible dans la liste des aliments
 - [x] Tests
 
 ## Sprint 5 : Qualité de l'eau et suivi sanitaire (En cours — modèle fait)

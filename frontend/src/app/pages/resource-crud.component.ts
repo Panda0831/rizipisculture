@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
 import { Resource, Field, resourceBySlug } from '../core/resource-config';
 
 type Row = Record<string, any> & { id: number };
@@ -34,6 +35,7 @@ abstract class ResourcePage {
   @if (resource) {
     <section class="page-heading"><div><p class="eyebrow">GESTION DE L’EXPLOITATION</p><h1>{{ resource.title }}</h1><p class="muted">Consultez et gérez vos {{ resource.title.toLowerCase() }}.</p></div><a class="button primary" [routerLink]="['/gestion', resource.slug, 'nouveau']">＋ Ajouter</a></section>
     @if (error) { <div class="alert" role="alert">{{ error }}</div> }
+    @if (resource.slug === 'aliments' && lowStockRows.length) { <div class="alert stock-alert" role="status" aria-live="polite"><strong>{{ lowStockRows.length }} stock{{ lowStockRows.length === 1 ? '' : 's' }} à réapprovisionner</strong><ul>@for (item of lowStockRows; track item.id) { <li><a [routerLink]="['/gestion', resource.slug, item.id]">{{ item['nom'] }}</a> : {{ item['stock_actuel'] }} {{ item['unite'] }} disponible{{ Number(item['stock_actuel']) === 1 ? '' : 's' }} (seuil : {{ item['stock_minimum'] }} {{ item['unite'] }})</li> }</ul></div> }
     <section class="panel"><div class="panel-head"><div><h2>{{ resource.title }}</h2><p>{{ total }} élément{{ total === 1 ? '' : 's' }} enregistré{{ total === 1 ? '' : 's' }}</p></div></div>
       @if (busy) { <div class="empty">Chargement…</div> }
       @else if (!rows.length) { <div class="empty"><h3>Aucun élément enregistré</h3><p>Ajoutez votre premier élément pour commencer.</p><a class="button primary" [routerLink]="['/gestion', resource.slug, 'nouveau']">Ajouter</a></div> }
@@ -43,6 +45,8 @@ abstract class ResourcePage {
 ` })
 export class ResourceListComponent extends ResourcePage implements OnInit {
   rows: Row[] = []; total = 0; busy = true;
+  get lowStockRows(): Row[] { return this.rows.filter(row => Number(row['stock_actuel']) <= Number(row['stock_minimum'])); }
+  Number(value: unknown): number { return Number(value); }
   ngOnInit(): void {
     if (!this.loadResource()) return;
     this.http.get<Page<Row>>(`/api/${this.resource!.endpoint}?per_page=100`).subscribe({ next: page => { this.rows = page.data; this.total = page.total; this.busy = false; this.cdr.markForCheck(); }, error: e => { this.busy = false; this.requestError(e, 'Impossible de charger ces éléments.'); } });
@@ -95,19 +99,26 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
   }
 }
 
-@Component({ selector: 'app-resource-detail', imports: [RouterLink], template: `
+@Component({ selector: 'app-resource-detail', imports: [RouterLink, DecimalPipe], template: `
   @if (resource) { <a class="back-link" [routerLink]="['/gestion', resource.slug]">← Retour à {{ resource.title.toLowerCase() }}</a>
     @if (error) { <div class="alert" role="alert">{{ error }}</div> } @if (busy) { <section class="panel empty">Chargement…</section> } @else if (row) {
       <section class="page-heading compact"><div><p class="eyebrow">FICHE DÉTAILLÉE</p><h1>{{ resource.singular }} #{{ row.id }}</h1></div><div class="heading-actions"><a class="button secondary" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a><button class="button danger-outline" type="button" [disabled]="deleting" (click)="remove()">{{ deleting ? 'Suppression…' : 'Supprimer' }}</button></div></section>
+      @if (resource.slug === 'cycles-elevage') { <section class="panel consumption-panel"><div class="panel-head"><div><h2>Consommation d’aliments</h2><p>Quantités et coûts enregistrés pour ce cycle.</p></div></div>@if (consumptionBusy) { <div class="empty">Calcul de la consommation…</div> } @else if (consumption) { <div class="consumption-summary"><div><span>Quantité totale</span><strong>{{ consumption.quantite_totale_kg | number:'1.0-2' }} kg</strong></div><div><span>Coût total</span><strong>{{ consumption.montant_total | number:'1.0-2' }}</strong></div><div><span>Distributions</span><strong>{{ consumption.nombre_distributions }}</strong></div></div>@if (consumption.aliments.length) { <div class="table-wrap"><table><thead><tr><th>Aliment</th><th>Quantité distribuée</th><th>Coût</th><th>Distributions</th><th>Dernière distribution</th></tr></thead><tbody>@for (feed of consumption.aliments; track feed.aliment_id) { <tr><td>{{ feed.aliment_nom }}</td><td>{{ feed.quantite_totale_kg | number:'1.0-2' }} kg</td><td>{{ feed.montant_total | number:'1.0-2' }}</td><td>{{ feed.nombre_distributions }}</td><td>{{ feed.derniere_distribution }}</td></tr> }</tbody></table></div> } } </section> }
       <section class="panel detail-panel"><h2>Informations</h2><div class="detail-grid">@for (field of resource.fields; track field.key) { <div class="detail-item"><span>{{ field.label }}</span><strong>{{ display(field, row[field.key]) }}</strong></div> }</div></section>
     }
   }
 ` })
 export class ResourceDetailComponent extends ResourcePage implements OnInit {
   row: Row | null = null; busy = true; deleting = false; labels: Record<string, Record<string, string>> = {};
+  consumption: { nombre_distributions: number; quantite_totale_kg: number; montant_total: number; aliments: { aliment_id: number; aliment_nom: string; nombre_distributions: number; quantite_totale_kg: number; montant_total: number; derniere_distribution: string }[] } | null = null;
+  consumptionBusy = false;
   ngOnInit(): void {
     if (!this.loadResource()) return;
     const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (this.resource!.slug === 'cycles-elevage') {
+      this.consumptionBusy = true;
+      this.http.get<typeof this.consumption>(`/api/cycles-elevage/${id}/consommation`).subscribe({ next: summary => { this.consumption = summary; this.consumptionBusy = false; this.cdr.markForCheck(); }, error: e => { this.consumptionBusy = false; this.requestError(e, 'Impossible de charger le suivi de consommation.'); } });
+    }
     for (const field of this.resource!.fields.filter(f => f.source)) this.http.get<Page<Row>>(`/api/${field.source}?per_page=100`).subscribe({ next: page => this.labels[field.key] = Object.fromEntries(page.data.map(item => [item.id, String(item[field.display ?? 'nom'] ?? `#${item.id}`)])) });
     this.http.get<Row>(`/api/${this.resource!.endpoint}/${id}`).subscribe({ next: row => { this.row = row; this.busy = false; this.cdr.markForCheck(); }, error: e => { this.busy = false; this.requestError(e, 'Impossible de charger cet élément.'); } });
   }
