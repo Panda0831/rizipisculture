@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
@@ -43,6 +43,7 @@ import { AuthService } from '../core/auth.service';
 export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
   email = '';
   password = '';
   error = '';
@@ -58,6 +59,7 @@ export class LoginComponent {
           ? 'Adresse e-mail ou mot de passe incorrect.'
           : 'Connexion impossible. Vérifiez que le serveur est démarré et réessayez.';
         this.busy = false;
+        this.cdr.markForCheck();
       },
       complete: () => { this.busy = false; },
     });
