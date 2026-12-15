@@ -26,7 +26,9 @@ abstract class ResourcePage {
   protected requestError(error: HttpErrorResponse, fallback: string): void {
     if (error.status === 401) void this.router.navigateByUrl('/connexion');
     else if (error.status === 404) void this.router.navigateByUrl('/exploitations');
-    else this.error = error.status === 409 ? (error.error?.message ?? fallback) : fallback;
+    else if (error.status === 409) this.error = error.error?.message ?? fallback;
+    else if (error.status === 422) this.error = Object.values(error.error?.errors ?? {}).flat().join(' ') || error.error?.message || fallback;
+    else this.error = fallback;
     this.cdr.markForCheck();
   }
 }
@@ -51,13 +53,13 @@ export class ResourceListComponent extends ResourcePage implements OnInit {
     if (!this.loadResource()) return;
     this.http.get<Page<Row>>(`/api/${this.resource!.endpoint}?per_page=100`).subscribe({ next: page => { this.rows = page.data; this.total = page.total; this.busy = false; this.cdr.markForCheck(); }, error: e => { this.busy = false; this.requestError(e, 'Impossible de charger ces éléments.'); } });
   }
-  label(key: string): string { return this.resource?.fields.find(f => f.key === key)?.label ?? key; }
+  label(key: string): string { return this.resource?.fields.find(f => f.key === key)?.label ?? (key === 'statut' ? 'Statut' : key); }
   value(key: string, value: unknown): string { if (value === null || value === undefined || value === '') return '—'; if (key === 'actif' || key === 'avec_arret_recolte') return value ? 'Oui' : 'Non'; return String(value); }
 }
 
 @Component({ selector: 'app-resource-form', imports: [ReactiveFormsModule, RouterLink], template: `
   @if (resource) { <a class="back-link" [routerLink]="['/gestion', resource.slug]">← Retour à {{ resource.title.toLowerCase() }}</a>
-    <section class="page-heading compact"><div><p class="eyebrow">GESTION DES DONNÉES</p><h1>{{ editing ? 'Modifier' : 'Nouveau / nouvelle' }} {{ resource.singular }}</h1><p class="muted">Renseignez les informations ci-dessous.</p></div></section>
+    <section class="page-heading compact"><div><p class="eyebrow">GESTION DES DONNÉES</p><h1>{{ resource.slug === 'cycles-elevage' && !editing ? 'Ouvrir un cycle d’élevage' : (editing ? 'Modifier' : 'Nouveau / nouvelle') + ' ' + resource.singular }}</h1><p class="muted">Renseignez les informations ci-dessous.</p></div></section>
     <section class="panel form-panel">@if (error) { <div class="alert" role="alert">{{ error }}</div> } @if (busy) { <div class="empty">Chargement…</div> } @else {
       <form [formGroup]="form" (ngSubmit)="save()"><div class="form-grid">
         @for (field of resource.fields; track field.key) { <label class="field" [class.span-2]="field.wide">{{ field.label }} @if (field.required) { <span class="required">*</span> }
@@ -94,6 +96,7 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
     this.form.markAllAsTouched(); if (this.form.invalid || this.saving) return;
     const payload: Record<string, unknown> = {};
     for (const field of this.resource!.fields) { const value = this.form.controls[field.key].value; payload[field.key] = field.type === 'number' ? (value === '' ? null : Number(value)) : field.type === 'select' ? (value === '' ? null : Number(value)) : value === '' ? null : value; }
+    if (this.resource!.slug === 'cycles-elevage' && !this.id) payload['statut'] = 'en_cours';
     this.saving = true; const endpoint = `/api/${this.resource!.endpoint}`; const request = this.id ? this.http.put<Row>(`${endpoint}/${this.id}`, payload) : this.http.post<Row>(endpoint, payload);
     request.subscribe({ next: row => void this.router.navigate(['/gestion', this.resource!.slug, row.id]), error: e => { this.saving = false; this.requestError(e, e.status === 422 ? 'Vérifiez les champs obligatoires et les valeurs saisies.' : 'Enregistrement impossible. Réessayez.'); } });
   }
@@ -104,12 +107,14 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
     @if (error) { <div class="alert" role="alert">{{ error }}</div> } @if (busy) { <section class="panel empty">Chargement…</section> } @else if (row) {
       <section class="page-heading compact"><div><p class="eyebrow">FICHE DÉTAILLÉE</p><h1>{{ resource.singular }} #{{ row.id }}</h1></div><div class="heading-actions"><a class="button secondary" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a><button class="button danger-outline" type="button" [disabled]="deleting" (click)="remove()">{{ deleting ? 'Suppression…' : 'Supprimer' }}</button></div></section>
       @if (resource.slug === 'cycles-elevage') { <section class="panel consumption-panel"><div class="panel-head"><div><h2>Consommation d’aliments</h2><p>Quantités et coûts enregistrés pour ce cycle.</p></div></div>@if (consumptionBusy) { <div class="empty">Calcul de la consommation…</div> } @else if (consumption) { <div class="consumption-summary"><div><span>Quantité totale</span><strong>{{ consumption.quantite_totale_kg | number:'1.0-2' }} kg</strong></div><div><span>Coût total</span><strong>{{ consumption.montant_total | number:'1.0-2' }}</strong></div><div><span>Distributions</span><strong>{{ consumption.nombre_distributions }}</strong></div></div>@if (consumption.aliments.length) { <div class="table-wrap"><table><thead><tr><th>Aliment</th><th>Quantité distribuée</th><th>Coût</th><th>Distributions</th><th>Dernière distribution</th></tr></thead><tbody>@for (feed of consumption.aliments; track feed.aliment_id) { <tr><td>{{ feed.aliment_nom }}</td><td>{{ feed.quantite_totale_kg | number:'1.0-2' }} kg</td><td>{{ feed.montant_total | number:'1.0-2' }}</td><td>{{ feed.nombre_distributions }}</td><td>{{ feed.derniere_distribution }}</td></tr> }</tbody></table></div> } } </section> }
+      @if (resource.slug === 'cycles-elevage') { <section class="panel detail-panel"><h2>Cycle {{ row['statut'] === 'en_cours' ? 'en cours' : row['statut'] === 'termine' ? 'terminé' : 'annulé' }}</h2><p class="muted">Début : {{ row['date_debut'] }} · Fin : {{ row['date_fin'] || 'En cours' }} · Effectif actuel : {{ row['effectif_actuel'] ?? 'Non renseigné' }}</p>@if (row['statut'] === 'en_cours') { <form class="form-actions" (submit)="closeCycle($event)"><label class="field">Date de fermeture<input type="date" required [value]="closeDate" (input)="closeDate = $any($event.target).value"></label><label class="field">Effectif restant<input type="number" min="0" step="1" required [value]="closeCount" (input)="closeCount = $any($event.target).value"></label><button class="button primary" type="submit" [disabled]="closing">{{ closing ? 'Fermeture…' : 'Fermer le cycle' }}</button></form> }</section> }
       <section class="panel detail-panel"><h2>Informations</h2><div class="detail-grid">@for (field of resource.fields; track field.key) { <div class="detail-item"><span>{{ field.label }}</span><strong>{{ display(field, row[field.key]) }}</strong></div> }</div></section>
     }
   }
 ` })
 export class ResourceDetailComponent extends ResourcePage implements OnInit {
   row: Row | null = null; busy = true; deleting = false; labels: Record<string, Record<string, string>> = {};
+  closeDate = new Date().toISOString().slice(0, 10); closeCount = ''; closing = false;
   consumption: { nombre_distributions: number; quantite_totale_kg: number; montant_total: number; aliments: { aliment_id: number; aliment_nom: string; nombre_distributions: number; quantite_totale_kg: number; montant_total: number; derniere_distribution: string }[] } | null = null;
   consumptionBusy = false;
   ngOnInit(): void {
@@ -123,5 +128,11 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
     this.http.get<Row>(`/api/${this.resource!.endpoint}/${id}`).subscribe({ next: row => { this.row = row; this.busy = false; this.cdr.markForCheck(); }, error: e => { this.busy = false; this.requestError(e, 'Impossible de charger cet élément.'); } });
   }
   display(field: Field, value: unknown): string { if (value === null || value === undefined || value === '') return 'Non renseigné'; if (field.type === 'checkbox') return value ? 'Oui' : 'Non'; if (field.source) return this.labels[field.key]?.[String(value)] ?? `#${value}`; return String(value).replaceAll('_', ' '); }
+  closeCycle(event: Event): void {
+    event.preventDefault();
+    if (!this.row || this.closing) return;
+    this.closing = true;
+    this.http.post<Row>(`/api/cycles-elevage/${this.row.id}/fermer`, { date_fin: this.closeDate, effectif_actuel: Number(this.closeCount) }).subscribe({ next: row => { this.row = row; this.closing = false; this.cdr.markForCheck(); }, error: e => { this.closing = false; this.requestError(e, e.status === 422 ? 'Vérifiez la date de fermeture et l’effectif restant.' : 'Impossible de fermer ce cycle.'); } });
+  }
   remove(): void { if (!this.row || !window.confirm(`Supprimer cet élément ?`)) return; this.deleting = true; this.http.delete(`/api/${this.resource!.endpoint}/${this.row.id}`).subscribe({ next: () => void this.router.navigate(['/gestion', this.resource!.slug]), error: e => { this.deleting = false; this.requestError(e, 'Suppression impossible : cet élément est peut-être encore utilisé.'); } }); }
 }

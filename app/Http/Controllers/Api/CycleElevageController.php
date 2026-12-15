@@ -7,6 +7,7 @@ use App\Models\DistributionAliment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,8 +28,6 @@ class CycleElevageController extends ApiResourceController
             ],
             'espece_id' => ['required', 'integer', 'exists:especes,id'],
             'date_debut' => ['required', 'date'],
-            'date_fin' => ['nullable', 'date', 'after_or_equal:date_debut'],
-            'statut' => ['sometimes', Rule::in(['en_cours', 'termine', 'annule'])],
             'effectif_depart' => ['required', 'integer', 'min:0'],
             'effectif_actuel' => ['nullable', 'integer', 'min:0'],
             'poids_moyen_depart_g' => ['nullable', 'numeric', 'min:0'],
@@ -73,9 +72,35 @@ class CycleElevageController extends ApiResourceController
         ]);
     }
 
+    public function fermer(Request $request, int $cycle): JsonResponse
+    {
+        $record = $this->query($request->user())->findOrFail($cycle);
+        $data = $request->validate([
+            'date_fin' => ['required', 'date', 'after_or_equal:'.$record->date_debut->toDateString()],
+            'effectif_actuel' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $closed = DB::transaction(function () use ($record, $data): CycleElevage {
+            $locked = CycleElevage::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->statut !== 'en_cours') {
+                $this->invalid('cycle', 'Ce cycle est déjà fermé ou annulé.');
+            }
+
+            $locked->update([
+                'date_fin' => $data['date_fin'],
+                'effectif_actuel' => $data['effectif_actuel'],
+                'statut' => 'termine',
+            ]);
+
+            return $locked->refresh();
+        });
+
+        return response()->json($closed);
+    }
+
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
     {
-        if (($data['statut'] ?? null) === 'en_cours') {
+        if ($record === null || ($data['statut'] ?? null) === 'en_cours') {
             $activeCycleExists = CycleElevage::query()
                 ->where('bassin_id', $data['bassin_id'])
                 ->where('statut', 'en_cours')
@@ -86,5 +111,13 @@ class CycleElevageController extends ApiResourceController
                 $this->invalid('bassin_id', 'Ce bassin possède déjà un cycle d’élevage en cours.');
             }
         }
+    }
+
+    protected function prepareForStore(array $data, User $user): array
+    {
+        $data['statut'] = 'en_cours';
+        $data['date_fin'] = null;
+
+        return $data;
     }
 }

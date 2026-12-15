@@ -53,7 +53,7 @@
 - [x] Migrations et factories des deux modèles
 - [x] Relations `Bassin.cycleElevages()`, `Bassin.cycleEnCours()`, `Espece.cycleElevages()`
 - [x] CRUD Espèces et cycles d'élevage
-- [ ] Gestion des cycles d'élevage (ouverture/fermeture)
+- [x] Gestion des cycles d'élevage (ouverture/fermeture)
 - [x] Règle métier : au plus un cycle `en_cours` par bassin (index unique partiel en BDD, testé)
 - [ ] Validation Form Request de l'unicité du cycle actif (message utilisateur propre)
 - [ ] Suivi de l'effectif (depuis mortalités et récoltes)

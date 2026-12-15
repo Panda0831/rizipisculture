@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 // can protect these routes with the existing session guard.
 Route::middleware(['web', 'auth'])->group(function (): void {
     Route::get('cycles-elevage/{cycle}/consommation', [CycleElevageController::class, 'consommation']);
+    Route::post('cycles-elevage/{cycle}/fermer', [CycleElevageController::class, 'fermer']);
 
     Route::apiResources([
         'exploitations' => ExploitationController::class,
