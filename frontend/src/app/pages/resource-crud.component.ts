@@ -39,6 +39,7 @@ abstract class ResourcePage {
     @if (error) { <div class="alert" role="alert">{{ error }}</div> }
     @if (resource.slug === 'aliments' && lowStockRows.length) { <div class="alert stock-alert" role="status" aria-live="polite"><strong>{{ lowStockRows.length }} stock{{ lowStockRows.length === 1 ? '' : 's' }} à réapprovisionner</strong><ul>@for (item of lowStockRows; track item.id) { <li><a [routerLink]="['/gestion', resource.slug, item.id]">{{ item['nom'] }}</a> : {{ item['stock_actuel'] }} {{ item['unite'] }} disponible{{ Number(item['stock_actuel']) === 1 ? '' : 's' }} (seuil : {{ item['stock_minimum'] }} {{ item['unite'] }})</li> }</ul></div> }
     <section class="panel"><div class="panel-head"><div><h2>{{ resource.title }}</h2><p>{{ total }} élément{{ total === 1 ? '' : 's' }} enregistré{{ total === 1 ? '' : 's' }}</p></div></div>
+      @if (resource.slug === 'cycles-elevage') { <div class="cycle-filters"><label class="field">Exploitation<select [value]="selectedExploitation" (change)="filterExploitation($any($event.target).value)"><option value="">Toutes les exploitations</option>@for (item of exploitations; track item.id) { <option [value]="item.id">{{ item['nom'] }}</option> }</select></label><label class="field">Bassin<select [value]="selectedBassin" (change)="filterBassin($any($event.target).value)"><option value="">Tous les bassins</option>@for (item of filteredBassins; track item.id) { <option [value]="item.id">{{ item['nom'] }}</option> }</select></label></div> }
       @if (busy) { <div class="empty">Chargement…</div> }
       @else if (!rows.length) { <div class="empty"><h3>Aucun élément enregistré</h3><p>Ajoutez votre premier élément pour commencer.</p><a class="button primary" [routerLink]="['/gestion', resource.slug, 'nouveau']">Ajouter</a></div> }
       @else { <div class="table-wrap"><table><thead><tr>@for (key of resource.columns; track key) { <th>{{ label(key) }}</th> }<th>Actions</th></tr></thead><tbody>@for (row of rows; track row.id) { <tr>@for (key of resource.columns; track key) { <td><a class="name-link" [routerLink]="['/gestion', resource.slug, row.id]">{{ value(key, row[key]) }}</a></td> }<td><a class="action-link" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a></td></tr> }</tbody></table></div> }
@@ -47,14 +48,35 @@ abstract class ResourcePage {
 ` })
 export class ResourceListComponent extends ResourcePage implements OnInit {
   rows: Row[] = []; total = 0; busy = true;
+  exploitations: Row[] = []; bassins: Row[] = []; lookups: Record<string, Record<string, string>> = {};
+  selectedExploitation = ''; selectedBassin = '';
+  get filteredBassins(): Row[] { return this.selectedExploitation ? this.bassins.filter(row => String(row['exploitation_id']) === this.selectedExploitation) : this.bassins; }
   get lowStockRows(): Row[] { return this.rows.filter(row => Number(row['stock_actuel']) <= Number(row['stock_minimum'])); }
   Number(value: unknown): number { return Number(value); }
   ngOnInit(): void {
     if (!this.loadResource()) return;
-    this.http.get<Page<Row>>(`/api/${this.resource!.endpoint}?per_page=100`).subscribe({ next: page => { this.rows = page.data; this.total = page.total; this.busy = false; this.cdr.markForCheck(); }, error: e => { this.busy = false; this.requestError(e, 'Impossible de charger ces éléments.'); } });
+    if (this.resource!.slug === 'cycles-elevage') this.loadCycleLookups();
+    this.loadRows();
   }
+  loadRows(): void {
+    if (!this.resource) return;
+    const params = ['per_page=100'];
+    if (this.resource.slug === 'cycles-elevage') {
+      if (this.selectedExploitation) params.push(`exploitation_id=${this.selectedExploitation}`);
+      if (this.selectedBassin) params.push(`bassin_id=${this.selectedBassin}`);
+    }
+    this.busy = true;
+    this.http.get<Page<Row>>(`/api/${this.resource.endpoint}?${params.join('&')}`).subscribe({ next: page => { this.rows = page.data; this.total = page.total; this.busy = false; this.cdr.markForCheck(); }, error: e => { this.busy = false; this.requestError(e, 'Impossible de charger ces éléments.'); } });
+  }
+  loadCycleLookups(): void {
+    this.http.get<Page<Row>>('/api/exploitations?per_page=100').subscribe({ next: page => { this.exploitations = page.data; this.cdr.markForCheck(); }, error: e => this.requestError(e, 'Impossible de charger les exploitations.') });
+    this.http.get<Page<Row>>('/api/bassins?per_page=100').subscribe({ next: page => { this.bassins = page.data; this.lookups['bassin_id'] = Object.fromEntries(page.data.map(row => [row.id, String(row['nom'])])); this.cdr.markForCheck(); }, error: e => this.requestError(e, 'Impossible de charger les bassins.') });
+    this.http.get<Page<Row>>('/api/especes?per_page=100').subscribe({ next: page => { this.lookups['espece_id'] = Object.fromEntries(page.data.map(row => [row.id, String(row['nom_commun'])])); this.cdr.markForCheck(); }, error: e => this.requestError(e, 'Impossible de charger les espèces.') });
+  }
+  filterExploitation(value: string): void { this.selectedExploitation = value; this.selectedBassin = ''; this.loadRows(); }
+  filterBassin(value: string): void { this.selectedBassin = value; this.loadRows(); }
   label(key: string): string { return this.resource?.fields.find(f => f.key === key)?.label ?? (key === 'statut' ? 'Statut' : key); }
-  value(key: string, value: unknown): string { if (value === null || value === undefined || value === '') return '—'; if (key === 'actif' || key === 'avec_arret_recolte') return value ? 'Oui' : 'Non'; return String(value); }
+  value(key: string, value: unknown): string { if (value === null || value === undefined || value === '') return '—'; if (key === 'actif' || key === 'avec_arret_recolte') return value ? 'Oui' : 'Non'; return this.lookups[key]?.[String(value)] ?? String(value).replaceAll('_', ' '); }
 }
 
 @Component({ selector: 'app-resource-form', imports: [ReactiveFormsModule, RouterLink], template: `

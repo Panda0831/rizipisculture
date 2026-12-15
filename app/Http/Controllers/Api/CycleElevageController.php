@@ -44,6 +44,21 @@ class CycleElevageController extends ApiResourceController
         );
     }
 
+    protected function filterIndexQuery(Builder $query, Request $request): Builder
+    {
+        $filters = $request->validate([
+            'bassin_id' => ['sometimes', 'integer', 'min:1'],
+            'exploitation_id' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
+        if (isset($filters['bassin_id'])) $query->where('bassin_id', $filters['bassin_id']);
+        if (isset($filters['exploitation_id'])) {
+            $query->whereHas('bassin', fn (Builder $builder) => $builder->where('exploitation_id', $filters['exploitation_id']));
+        }
+
+        return $query;
+    }
+
     public function consommation(Request $request, int $cycle): JsonResponse
     {
         $record = $this->query($request->user())->findOrFail($cycle);
@@ -117,6 +132,7 @@ class CycleElevageController extends ApiResourceController
     {
         $data['statut'] = 'en_cours';
         $data['date_fin'] = null;
+        $data['effectif_actuel'] ??= $data['effectif_depart'];
 
         return $data;
     }

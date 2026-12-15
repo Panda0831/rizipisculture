@@ -55,9 +55,9 @@
 - [x] CRUD Espèces et cycles d'élevage
 - [x] Gestion des cycles d'élevage (ouverture/fermeture)
 - [x] Règle métier : au plus un cycle `en_cours` par bassin (index unique partiel en BDD, testé)
-- [ ] Validation Form Request de l'unicité du cycle actif (message utilisateur propre)
-- [ ] Suivi de l'effectif (depuis mortalités et récoltes)
-- [ ] Historique par bassin/exploitation
+- [x] Validation API de l'unicité du cycle actif (message utilisateur propre)
+- [x] Suivi de l'effectif (depuis mortalités et récoltes)
+- [x] Historique par bassin/exploitation
 - [x] Tests
 
 ## Sprint 4 : Alimentation et intrants (En cours — modèle fait)

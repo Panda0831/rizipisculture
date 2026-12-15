@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Recolte;
+use App\Models\CycleElevage;
 use App\Models\User;
+use App\Services\CycleEffectifService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class RecolteController extends ApiResourceController
 {
@@ -41,4 +45,32 @@ class RecolteController extends ApiResourceController
             fn (Builder $query) => $query->where('user_id', $user->id),
         );
     }
+
+    protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
+    {
+        if (empty($data['nombre_poissons'])) return;
+
+        $cycle = CycleElevage::query()->findOrFail($data['cycle_elevage_id']);
+        if ($cycle->statut !== 'en_cours') return;
+
+        $deces = $cycle->mortalites()->sum('nombre');
+        $recoltes = $cycle->recoltes()
+            ->when($record, fn (Builder $query) => $query->where('id', '!=', $record->getKey()))
+            ->sum('nombre_poissons');
+        $disponible = $cycle->effectif_depart - $deces - $recoltes;
+        if ($data['nombre_poissons'] > $disponible) {
+            throw ValidationException::withMessages(['nombre_poissons' => 'La récolte dépasse l’effectif restant du cycle.']);
+        }
+    }
+
+    protected function afterStore(Model $record): void { app(CycleEffectifService::class)->recalculer($record->cycle_elevage_id); }
+
+    protected function afterUpdate(Model $record, array $previous): void
+    {
+        $service = app(CycleEffectifService::class);
+        $service->recalculer((int) $previous['cycle_elevage_id']);
+        if ((int) $previous['cycle_elevage_id'] !== (int) $record->cycle_elevage_id) $service->recalculer($record->cycle_elevage_id);
+    }
+
+    protected function afterDestroy(Model $record): void { app(CycleEffectifService::class)->recalculer($record->cycle_elevage_id); }
 }

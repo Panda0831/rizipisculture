@@ -25,7 +25,7 @@ abstract class ApiResourceController extends Controller
     {
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
 
-        return response()->json($this->query($request->user())->paginate($perPage));
+        return response()->json($this->filterIndexQuery($this->query($request->user()), $request)->paginate($perPage));
     }
 
     public function store(Request $request): JsonResponse
@@ -36,7 +36,10 @@ abstract class ApiResourceController extends Controller
         $data = $this->prepareForStore($data, $user);
         $modelClass = $this->modelClass;
 
-        return response()->json($modelClass::query()->create($data), 201);
+        $record = $modelClass::query()->create($data);
+        $this->afterStore($record);
+
+        return response()->json($record, 201);
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -60,7 +63,9 @@ abstract class ApiResourceController extends Controller
         $data = $request->validate($rules);
         $this->validateBusinessRules(array_replace($record->getAttributes(), $data), $user, $record);
         $data = $this->prepareForUpdate($data, $user, $record);
+        $previous = $record->getAttributes();
         $record->update($data);
+        $this->afterUpdate($record->refresh(), $previous);
 
         return response()->json($record->refresh());
     }
@@ -70,7 +75,9 @@ abstract class ApiResourceController extends Controller
         $record = $this->findForUser($request->user(), $id);
 
         try {
+            $this->beforeDestroy($record);
             $record->delete();
+            $this->afterDestroy($record);
         } catch (QueryException) {
             return response()->json([
                 'message' => 'Cette ressource est encore utilisée et ne peut pas être supprimée.',
@@ -85,6 +92,11 @@ abstract class ApiResourceController extends Controller
         // Override in a resource controller when cross-field validation is needed.
     }
 
+    protected function filterIndexQuery(Builder $query, Request $request): Builder
+    {
+        return $query;
+    }
+
     protected function prepareForStore(array $data, User $user): array
     {
         return $data;
@@ -94,6 +106,15 @@ abstract class ApiResourceController extends Controller
     {
         return $data;
     }
+
+    protected function afterStore(Model $record): void {}
+
+    /** @param array<string, mixed> $previous */
+    protected function afterUpdate(Model $record, array $previous): void {}
+
+    protected function beforeDestroy(Model $record): void {}
+
+    protected function afterDestroy(Model $record): void {}
 
     protected function findForUser(User $user, int $id): Model
     {
