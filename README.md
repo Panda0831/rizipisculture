@@ -1,8 +1,23 @@
 # Rizipisculture — Plateforme de gestion d'exploitation
 
-Application web **Laravel 13** de gestion d'une exploitation rizipisculture (volet
-aquacole) : bassins, espèces, cycles d'élevage, alimentation, mortalité, qualité de
-l'eau, récoltes et ventes.
+Application de gestion d'une exploitation rizipisculture (volet aquacole) : bassins,
+espèces, cycles d'élevage, alimentation, mortalité, qualité de l'eau, récoltes et ventes.
+
+## Architecture cible
+
+Le projet adopte une architecture séparée :
+
+| Partie | Technologie | Responsabilité |
+|---|---|---|
+| Frontend | Angular | Interface utilisateur et consommation de l'API |
+| Backend | Laravel (PHP) | API REST, authentification, règles métier et accès aux données |
+| Machine learning et crypto | Python | Services spécialisés appelés par le backend |
+| Conteneurisation | Docker | Conteneurs séparés pour le frontend et le backend |
+| Base de données | SQLite actuellement | Stockage des données métier (migration éventuelle à documenter) |
+
+Le dépôt contient encore le scaffolding Laravel Breeze/Blade et Vite, ainsi qu'un
+squelette Angular séparé. Les services Python restent à créer. Le frontend Angular et
+le backend Laravel sont configurés pour tourner dans des conteneurs Docker séparés.
 
 Projet individuel universitaire mené selon une démarche **Scrum** — backlog et plan
 de sprints dans [`../BACKLOG.md`](../BACKLOG.md) et [`todo.md`](todo.md).
@@ -12,6 +27,7 @@ de sprints dans [`../BACKLOG.md`](../BACKLOG.md) et [`todo.md`](todo.md).
 | Partie | Contenu | État |
 |---|---|---|
 | Sprint 0 — Initialisation | Laravel 13.38, Breeze (auth), architecture, SQLite, Git | ✅ Terminé |
+| Évolution de la stack | Squelette Angular, API Laravel et conteneurs Docker front/back ; services Python à créer | 🚧 En cours |
 | Modèle de données | 12 modèles Eloquent, 11 tables métier, migrations, factories, tests | ✅ Terminé |
 | CRUD Exploitations / Bassins | Contrôleurs, Form Requests, Policies, vues Blade | 🚧 En cours |
 | Espèces & cycles, alimentation, eau, récoltes, ventes | Interfaces utilisateur, règles métier, services | ⬜ À venir |
@@ -46,14 +62,31 @@ Règles métier structurantes :
 
 | Élément | Choix |
 |---|---|
-| Framework | Laravel 13.38 (PHP 8.5) |
-| Authentification | Laravel Breeze 2.4 (Blade + Tailwind) |
-| Base de données | SQLite (`database/database.sqlite`) |
-| Tests | PHPUnit 12 (`php artisan test`) |
+| Frontend cible | Angular |
+| Backend/API | Laravel 13.38 (PHP 8.5) |
+| Authentification actuelle | Laravel Breeze 2.4 (Blade + Tailwind), à adapter pour l'API |
+| Services ML et crypto | Python (à créer) |
+| Base de données actuelle | SQLite (`database/database.sqlite`) |
+| Tests backend actuels | PHPUnit 12 (`php artisan test`) |
 
 ## Installation
 
-Prérequis : PHP ≥ 8.3 avec les extensions usuelles de Laravel, Composer, Node.js + npm.
+Pour le lancement local sans Docker : PHP ≥ 8.3, Composer, Node.js + npm. Python sera
+nécessaire quand les services ML et crypto seront ajoutés.
+
+## Démarrage avec Docker
+
+Docker Compose construit et démarre le backend Laravel et le frontend Angular.
+Au premier démarrage, le backend génère sa clé si nécessaire et exécute les migrations
+SQLite. Les données SQLite sont conservées dans le volume `laravel_data`.
+
+```bash
+docker compose up --build
+```
+
+Ouvrir `http://localhost:8081` et se connecter avec le compte de démonstration
+`test@example.com` / `password`. Pour arrêter les conteneurs : `docker compose down`.
+Pour supprimer aussi les données persistées : `docker compose down -v`.
 
 ```bash
 git clone <dépôt> rizipisculture
@@ -103,8 +136,9 @@ todo.md                     Suivi des sprints
 ## Feuille de route
 
 Prochaines étapes (voir [`../BACKLOG.md`](../BACKLOG.md)) :
-1. CRUD Exploitations / Bassins avec Form Requests, Policies d'isolation et vues Blade ;
-2. Gestion des espèces et des cycles d'élevage (règle « un seul cycle en cours par bassin ») ;
-3. Alimentation : distributions avec transaction, décrément de stock et refus du stock négatif ;
-4. Module eau : alertes sur seuils critiques (O₂ < 3 mg/L), historique graphique ;
-5. Récoltes, ventes, indicateurs de rentabilité et dashboard.
+1. Mettre en place l'architecture cible : frontend Angular, API Laravel et services Python ;
+2. CRUD Exploitations / Bassins avec Form Requests et Policies d'isolation (interface Angular) ;
+3. Gestion des espèces et des cycles d'élevage (règle « un seul cycle en cours par bassin ») ;
+4. Alimentation : distributions avec transaction, décrément de stock et refus du stock négatif ;
+5. Module eau : alertes sur seuils critiques (O₂ < 3 mg/L), historique graphique ;
+6. Récoltes, ventes, indicateurs de rentabilité et dashboard.

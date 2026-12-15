@@ -13,7 +13,10 @@ use App\Http\Controllers\Api\TraitementController;
 use App\Http\Controllers\Api\VenteController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->group(function (): void {
+// API requests come through the Angular app on the same origin. The web middleware
+// starts Laravel's session and validates the XSRF token so Breeze authentication
+// can protect these routes with the existing session guard.
+Route::middleware(['web', 'auth'])->group(function (): void {
     Route::apiResources([
         'exploitations' => ExploitationController::class,
         'bassins' => BassinController::class,

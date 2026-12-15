@@ -14,12 +14,23 @@
 - [x] Tests d'authentification, profil et modèles verts (27 tests)
 - [x] Structure de base prête pour le développement
 
+## Évolution de la stack (à planifier)
+
+- [x] Créer le frontend Angular séparé (squelette)
+- [ ] Faire de Laravel le backend API REST (authentification incluse)
+- [ ] Créer les services Python pour le machine learning et la crypto
+- [ ] Définir les contrats API entre Angular, Laravel et les services Python
+- [x] Dockeriser le backend Laravel et le frontend Angular dans des conteneurs séparés
+- [x] Orchestrer le démarrage local du frontend et du backend avec Docker Compose
+- [ ] Mettre à jour les scripts d'installation, lancement et déploiement
+- [ ] Remplacer progressivement les vues Blade par les écrans Angular
+
 ## Sprint 1 : Gestion des exploitations (En cours)
 
 - [x] Modèle `Exploitation` (nom, adresse, superficie, propriétaire, etc.)
 - [x] Migration et relation avec `User`
 - [x] Factory et tests des relations/cascades du modèle
-- [ ] CRUD Exploitations (index, create, show, edit, update, delete)
+- [x] CRUD Exploitations Angular connecté à l'API (liste, création, détail, modification, suppression)
 - [ ] Politiques d'accès (un utilisateur ne voit que ses exploitations)
 - [ ] Form Requests pour validation
 - [ ] Vues Blade pour le CRUD
@@ -100,3 +111,6 @@
 - [x] API REST CRUD authentifiée pour les 11 ressources métier, isolation par exploitation
 - [x] Tests feature des endpoints (CRUD, authentification, isolation et règles métier)
 - [ ] Rapport technique (15–25 p.)
+
+- '
+- 9

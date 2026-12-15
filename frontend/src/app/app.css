@@ -1,0 +1,18 @@
+:host{display:block;min-height:100vh}
+.app-shell{min-height:100vh;display:flex;background:#f5f7f4;color:#213329}
+.sidebar{width:244px;flex:0 0 244px;background:#183a2b;color:#fff;display:flex;flex-direction:column;padding:26px 16px 18px;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:11px;padding:0 9px;color:#fff;text-decoration:none;font-weight:750;font-size:15px;letter-spacing:-.02em}
+.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#d8efdf;color:#276e45;font-size:17px}
+.brand small{display:block;margin-top:3px;font-size:9px;letter-spacing:.11em;color:#b3c9bb;font-weight:650}
+.nav-label{font-size:10px;letter-spacing:.13em;color:#9ab3a2;font-weight:750;padding:41px 12px 11px}
+.nav-item{display:flex;align-items:center;gap:11px;border-radius:9px;padding:11px 12px;color:#d8e5dc;text-decoration:none;font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.nav-item:hover,.nav-item.active{background:#ffffff17;color:white}.nav-item.active{box-shadow:inset 3px 0 #72c78c}
+.nav-icon{font-size:19px;line-height:1;width:20px;text-align:center}
+.sidebar-bottom{margin-top:auto;padding:13px 10px 0;border-top:1px solid #ffffff1c;font-size:11px;color:#b8cbbd;display:flex;align-items:center;gap:8px}
+.status-dot{width:7px;height:7px;background:#74d395;border-radius:50%}
+.workspace{min-width:0;flex:1}
+.topbar{height:67px;background:#fff;border-bottom:1px solid #e8ece7;display:flex;align-items:center;justify-content:space-between;padding:0 36px}
+.breadcrumb{font-size:12px;color:#87938a}.breadcrumb span{margin:0 9px;color:#bbc4bc}.breadcrumb strong{color:#31443a;font-weight:650}
+.logout-button{border:0;background:transparent;color:#617065;font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:9px 10px;border-radius:8px}.logout-button:hover{background:#f2f6f1;color:#286843}
+.content-area{max-width:1180px;margin:0 auto;padding:38px 36px 60px}
+@media(max-width:760px){.sidebar{width:66px;flex-basis:66px;padding:18px 8px}.brand{padding:0;justify-content:center}.brand>span:last-child,.nav-label,.nav-item:not(.active){display:none}.brand-mark{flex:0 0 36px}.nav-label{padding-top:26px}.nav-item{justify-content:center;padding:12px 5px;font-size:0}.nav-icon{font-size:19px}.sidebar-bottom{justify-content:center;padding:12px 0 0;font-size:0}.topbar{height:58px;padding:0 16px}.content-area{padding:25px 16px 40px}}
