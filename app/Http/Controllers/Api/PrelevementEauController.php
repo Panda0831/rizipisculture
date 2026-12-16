@@ -2,38 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Requests\Api\PrelevementEauRequest;
 use App\Models\Bassin;
 use App\Models\PrelevementEau;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\Rule;
 
 class PrelevementEauController extends ApiResourceController
 {
     protected string $modelClass = PrelevementEau::class;
 
-    protected function rules(User $user): array
-    {
-        return [
-            'bassin_id' => [
-                'required', 'integer',
-                Rule::exists('bassins', 'id')->where(fn ($query) => $query->whereIn(
-                    'exploitation_id', fn ($subquery) => $subquery->select('id')->from('exploitations')->where('user_id', $user->id),
-                )),
-            ],
-            'cycle_elevage_id' => ['nullable', 'integer', 'exists:cycle_elevages,id'],
-            'date_prelevement' => ['required', 'date'],
-            'temperature_c' => ['nullable', 'numeric'],
-            'ph' => ['nullable', 'numeric', 'between:0,14'],
-            'oxygene_mg_l' => ['nullable', 'numeric', 'min:0'],
-            'ammoniac_mg_l' => ['nullable', 'numeric', 'min:0'],
-            'nitrites_mg_l' => ['nullable', 'numeric', 'min:0'],
-            'nitrates_mg_l' => ['nullable', 'numeric', 'min:0'],
-            'transparence_cm' => ['nullable', 'integer', 'min:0'],
-            'observations' => ['nullable', 'string'],
-        ];
-    }
+    protected string $formRequestClass = PrelevementEauRequest::class;
 
     protected function query(User $user): Builder
     {

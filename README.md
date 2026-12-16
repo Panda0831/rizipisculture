@@ -15,11 +15,13 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   les autres ressources.
 - Les contrôleurs filtrent les données par propriétaire et valident les références liées.
   Les espèces et aliments communs sont en lecture seule ; les données privées restent limitées
-  à leur propriétaire. Les Policies Laravel et Form Requests métier restent à créer.
+  à leur propriétaire. Les Form Requests métier portent la validation des onze ressources ;
+  les Policies Laravel et rôles restent à créer.
 - Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
   calculés des distributions/ventes sont implémentés.
-- Vérifications exécutées : 56 tests PHPUnit réussis (381 assertions), build Angular réussi,
-  57 routes API déclarées.
+- Dernière vérification avant l'ajout des Form Requests : 56 tests PHPUnit réussis
+  (381 assertions), build Angular réussi et 57 routes API déclarées. La suite n'a pas été
+  relancée depuis ce refactoring.
 
 ## Architecture
 
@@ -142,7 +144,7 @@ cd frontend
 npm run build
 ```
 
-Résultat de la vérification du 16/12/2026 : 56 tests réussis et build Angular réussi.
+Dernière exécution avant ce refactoring (16/12/2026) : 56 tests réussis et build Angular réussi.
 
 ## Documentation du modèle
 

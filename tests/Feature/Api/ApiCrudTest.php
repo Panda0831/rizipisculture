@@ -221,7 +221,6 @@ class ApiCrudTest extends TestCase
             'espece_id' => $espece->id,
             'date_debut' => now()->toDateString(),
             'effectif_depart' => 100,
-            'statut' => 'en_cours',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('bassin_id');
     }

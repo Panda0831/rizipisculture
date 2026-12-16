@@ -14,8 +14,8 @@
   création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
 - Docker Compose décrit deux conteneurs, backend et frontend.
-- Vérification du 16/12/2026 : 56 tests PHPUnit réussis (381 assertions) ; `npm run build`
-  réussi ; `php artisan route:list --path=api` expose 57 routes.
+- Dernière vérification avant ce refactoring : 56 tests PHPUnit réussis (381 assertions), build
+  Angular réussi et 57 routes API déclarées. La suite complète n'a pas été relancée depuis.
 
 ## Socle et lancement
 
@@ -45,8 +45,8 @@
 - [x] Distributions anciennes liées à un aliment commun ou appartenant à un autre utilisateur
   ne peuvent plus modifier le stock partagé.
 - [x] Validation Laravel présente dans les contrôleurs API.
-- [ ] Ajouter des Form Requests métier (actuellement seule la validation du profil utilise
-  un Form Request dédié).
+- [x] Ajouter des Form Requests pour les onze ressources, les filtres de cycles et la fermeture
+  d'un cycle ; les règles de validation de champs ne sont plus définies dans les contrôleurs API.
 - [ ] Définir des Policies / rôles côté Laravel (le répertoire `app/Policies` est vide).
 - [x] Vérifier que modification et suppression des données d'un autre utilisateur renvoient
   404 pour les onze ressources métier.
@@ -128,7 +128,7 @@
 
 ## Notes de vérification
 
-- `php artisan test` : 56 tests réussis, 381 assertions.
+- Dernière exécution pré-refactoring de `php artisan test` : 56 tests réussis, 381 assertions.
 - `npm run build` dans `frontend/` : compilation réussie.
 - `php artisan route:list --path=api` : 57 routes déclarées.
 - Le build Docker complet n'a pas été lancé pendant cette vérification.
@@ -140,6 +140,8 @@
   métier concernées ; les enregistrements gardent leurs références initiales.
 - Installation/lancement : commande `composer setup` validée structurellement, build Angular
   et démarrage du serveur Angular avec le proxy configuré vérifiés.
+- Validation API : règles déplacées dans les Form Requests métier ; syntaxe PHP et formatage
+  contrôlés. La suite de tests n'a pas été relancée après ce refactoring.
 - Production Docker : configuration Compose locale et overlay production validés ; le fichier
   production refuse les valeurs manquantes, l'entrypoint passe `sh -n`, et le contexte Docker
   exclut les fichiers `.env` privés.

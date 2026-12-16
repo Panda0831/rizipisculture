@@ -2,38 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Requests\Api\TraitementRequest;
 use App\Models\Bassin;
 use App\Models\Traitement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\Rule;
 
 class TraitementController extends ApiResourceController
 {
     protected string $modelClass = Traitement::class;
 
-    protected function rules(User $user): array
-    {
-        return [
-            'bassin_id' => [
-                'required', 'integer',
-                Rule::exists('bassins', 'id')->where(fn ($query) => $query->whereIn(
-                    'exploitation_id', fn ($subquery) => $subquery->select('id')->from('exploitations')->where('user_id', $user->id),
-                )),
-            ],
-            'cycle_elevage_id' => ['nullable', 'integer', 'exists:cycle_elevages,id'],
-            'date_traitement' => ['required', 'date'],
-            'produit' => ['required', 'string', 'max:255'],
-            'motif' => ['required', 'string'],
-            'dose' => ['nullable', 'string', 'max:100'],
-            'quantite_appliquee' => ['nullable', 'string', 'max:100'],
-            'duree_jours' => ['nullable', 'integer', 'min:0'],
-            'avec_arret_recolte' => ['sometimes', 'boolean'],
-            'responsable' => ['nullable', 'string', 'max:255'],
-            'observations' => ['nullable', 'string'],
-        ];
-    }
+    protected string $formRequestClass = TraitementRequest::class;
 
     protected function query(User $user): Builder
     {

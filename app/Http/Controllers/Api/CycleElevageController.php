@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Requests\Api\CycleElevageRequest;
+use App\Http\Requests\Api\CycleIndexRequest;
+use App\Http\Requests\Api\FermerCycleElevageRequest;
 use App\Models\CycleElevage;
 use App\Models\DistributionAliment;
 use App\Models\User;
@@ -10,36 +13,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class CycleElevageController extends ApiResourceController
 {
     protected string $modelClass = CycleElevage::class;
 
-    protected function rules(User $user): array
-    {
-        return [
-            'bassin_id' => [
-                'required', 'integer',
-                Rule::exists('bassins', 'id')->where(fn ($query) => $query->whereIn(
-                    'exploitation_id',
-                    fn ($subquery) => $subquery->select('id')->from('exploitations')->where('user_id', $user->id),
-                )),
-            ],
-            'espece_id' => [
-                'required', 'integer',
-                Rule::exists('especes', 'id')->where(fn ($query) => $query
-                    ->whereNull('user_id')
-                    ->orWhere('user_id', $user->id)),
-            ],
-            'date_debut' => ['required', 'date'],
-            'effectif_depart' => ['required', 'integer', 'min:0'],
-            'effectif_actuel' => ['nullable', 'integer', 'min:0'],
-            'poids_moyen_depart_g' => ['nullable', 'numeric', 'min:0'],
-            'densite_alevins_m2' => ['nullable', 'numeric', 'min:0'],
-            'notes' => ['nullable', 'string'],
-        ];
-    }
+    protected string $formRequestClass = CycleElevageRequest::class;
 
     protected function query(User $user): Builder
     {
@@ -51,10 +30,7 @@ class CycleElevageController extends ApiResourceController
 
     protected function filterIndexQuery(Builder $query, Request $request): Builder
     {
-        $filters = $request->validate([
-            'bassin_id' => ['sometimes', 'integer', 'min:1'],
-            'exploitation_id' => ['sometimes', 'integer', 'min:1'],
-        ]);
+        $filters = app(CycleIndexRequest::class)->validated();
 
         if (isset($filters['bassin_id'])) {
             $query->where('bassin_id', $filters['bassin_id']);
@@ -97,10 +73,7 @@ class CycleElevageController extends ApiResourceController
     public function fermer(Request $request, int $cycle): JsonResponse
     {
         $record = $this->query($request->user())->findOrFail($cycle);
-        $data = $request->validate([
-            'date_fin' => ['required', 'date', 'after_or_equal:'.$record->date_debut->toDateString()],
-            'effectif_actuel' => ['required', 'integer', 'min:0'],
-        ]);
+        $data = app(FermerCycleElevageRequest::class)->validated();
 
         $closed = DB::transaction(function () use ($record, $data): CycleElevage {
             $locked = CycleElevage::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();

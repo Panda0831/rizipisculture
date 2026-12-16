@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\ApiResourceRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,8 +17,8 @@ abstract class ApiResourceController extends Controller
     /** @var class-string<Model> */
     protected string $modelClass;
 
-    /** @return array<string, mixed> */
-    abstract protected function rules(User $user): array;
+    /** @var class-string<ApiResourceRequest> */
+    protected string $formRequestClass;
 
     abstract protected function query(User $user): Builder;
 
@@ -31,7 +32,7 @@ abstract class ApiResourceController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
-        $data = $request->validate($this->rules($user));
+        $data = $this->validatedInput();
         $this->validateBusinessRules($data, $user);
         $data = $this->prepareForStore($data, $user);
         $this->authorizeStore($user, $data);
@@ -53,16 +54,7 @@ abstract class ApiResourceController extends Controller
         $user = $request->user();
         $record = $this->findForUser($user, $id);
         $this->authorizeUpdate($user, $record);
-        $rules = $this->rules($user);
-
-        foreach ($rules as $field => $fieldRules) {
-            $rules[$field] = array_map(
-                static fn (mixed $rule): mixed => $rule === 'required' ? 'sometimes' : $rule,
-                (array) $fieldRules,
-            );
-        }
-
-        $data = $request->validate($rules);
+        $data = $this->validatedInput();
         $this->validateBusinessRules(array_replace($record->getAttributes(), $data), $user, $record);
         $data = $this->prepareForUpdate($data, $user, $record);
         $previous = $record->getAttributes();
@@ -94,6 +86,15 @@ abstract class ApiResourceController extends Controller
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
     {
         // Override in a resource controller when cross-field validation is needed.
+    }
+
+    /** @return array<string, mixed> */
+    protected function validatedInput(): array
+    {
+        /** @var ApiResourceRequest $request */
+        $request = app($this->formRequestClass);
+
+        return $request->validated();
     }
 
     /** @param array<string, mixed> $data */
