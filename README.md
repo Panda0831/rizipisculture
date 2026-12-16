@@ -14,10 +14,11 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
 - Angular comporte des écrans dédiés aux exploitations et des écrans CRUD génériques pour
   les autres ressources.
 - Les contrôleurs filtrent les données par propriétaire et valident les références liées.
-  Les Policies Laravel et les Form Requests métier restent à créer.
+  Les espèces et aliments communs sont en lecture seule ; les données privées restent limitées
+  à leur propriétaire. Les Policies Laravel et Form Requests métier restent à créer.
 - Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
   calculés des distributions/ventes sont implémentés.
-- Vérifications exécutées : 51 tests PHPUnit réussis (285 assertions), build Angular réussi,
+- Vérifications exécutées : 54 tests PHPUnit réussis (310 assertions), build Angular réussi,
   57 routes API déclarées.
 
 ## Architecture

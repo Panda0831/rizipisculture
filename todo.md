@@ -13,7 +13,7 @@
 - Contrôle d'accès aux données implémenté par filtrage et règles de validation dans les contrôleurs API.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
 - Docker Compose décrit deux conteneurs, backend et frontend.
-- Vérification du 16/12/2026 : 51 tests PHPUnit réussis (285 assertions) ; `npm run build`
+- Vérification du 16/12/2026 : 54 tests PHPUnit réussis (310 assertions) ; `npm run build`
   réussi ; `php artisan route:list --path=api` expose 57 routes.
 
 ## Socle et lancement
@@ -34,6 +34,11 @@
   distributions, mortalités, prélèvements d'eau, traitements, récoltes et ventes.
 - [x] Isolation des exploitations appliquée par requêtes filtrées et validations des clés liées
   dans les contrôleurs API ; tests couvrent la lecture et la création inter-utilisateurs.
+- [x] Espèces communes visibles en lecture seule ; chaque utilisateur peut gérer ses espèces privées.
+- [x] Aliments communs visibles en lecture seule ; seuls les aliments liés à ses exploitations
+  peuvent être modifiés ou utilisés dans une distribution.
+- [x] Distributions anciennes liées à un aliment commun ou appartenant à un autre utilisateur
+  ne peuvent plus modifier le stock partagé.
 - [x] Validation Laravel présente dans les contrôleurs API.
 - [ ] Ajouter des Form Requests métier (actuellement seule la validation du profil utilise
   un Form Request dédié).
@@ -42,8 +47,8 @@
   références croisées et aux comptes avec rôles.
 - [ ] Décider si l'API doit passer à Sanctum : actuellement les routes API utilisent la session
   Laravel (`web` + `auth`), aucun middleware `auth:sanctum` n'est configuré.
-- [ ] Vérifier les droits sur les référentiels partagés (`Espece` et aliments sans exploitation)
-  afin d'éviter la modification ou suppression globale par tout compte connecté.
+- [x] Protéger les référentiels partagés (`Espece` et aliments sans exploitation) contre les
+  modifications, suppressions et mouvements de stock non autorisés.
 - [ ] Ajouter pagination/filtrage/recherche cohérents aux listes métier ; seule la pagination
   générique et certains filtres de cycles sont visibles actuellement.
 
@@ -107,15 +112,17 @@
 
 ## Ordre conseillé
 
-1. Corriger les contrôles d'accès des référentiels partagés et compléter les tests d'isolation.
+1. Étendre les tests d'isolation à la modification/suppression de chaque ressource et aux références croisées.
 2. Introduire Form Requests et Policies selon les exigences du projet.
 3. Ajouter les alertes qualité de l'eau et leurs tests.
 4. Ajouter le calcul de rentabilité par cycle et les indicateurs de pilotage.
-5. Créer des données de démo, puis mettre à jour le guide de lancement et préparer le rapport.
+5. Créer des données de démo, puis préparer le rapport.
 
 ## Notes de vérification
 
-- `php artisan test` : 51 tests réussis, 285 assertions.
+- `php artisan test` : 54 tests réussis, 310 assertions.
 - `npm run build` dans `frontend/` : compilation réussie.
 - `php artisan route:list --path=api` : 57 routes déclarées.
 - Le build Docker complet n'a pas été lancé pendant cette vérification.
+- Revue d'accès : tests ajoutés pour espèces partagées/privées, aliments communs et étrangers,
+  références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.

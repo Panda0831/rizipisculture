@@ -5,10 +5,12 @@ namespace Tests\Feature\Api;
 use App\Models\Aliment;
 use App\Models\Bassin;
 use App\Models\CycleElevage;
+use App\Models\DistributionAliment;
 use App\Models\Espece;
 use App\Models\Exploitation;
 use App\Models\Recolte;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -24,7 +26,7 @@ class ApiCrudTest extends TestCase
         parent::setUp();
 
         $this->user = User::factory()->create();
-        /** @var \Illuminate\Contracts\Auth\Authenticatable $authUser */
+        /** @var Authenticatable $authUser */
         $authUser = $this->user;
         $this->actingAs($authUser);
     }
@@ -84,6 +86,74 @@ class ApiCrudTest extends TestCase
             ->assertOk()
             ->assertJsonCount(0, 'data');
         $this->getJson("/api/exploitations/{$otherUserExploitation->id}")->assertNotFound();
+    }
+
+    public function test_shared_species_are_readable_but_only_their_owner_can_change_private_species(): void
+    {
+        $sharedSpecies = Espece::factory()->create(['user_id' => null]);
+        $otherUserSpecies = Espece::factory()->create(['user_id' => User::factory()->create()->id]);
+
+        $this->getJson('/api/especes')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $sharedSpecies->id]);
+        $this->getJson("/api/especes/{$sharedSpecies->id}")->assertOk();
+        $this->putJson("/api/especes/{$sharedSpecies->id}", ['nom_commun' => 'Modifiée'])->assertForbidden();
+        $this->deleteJson("/api/especes/{$sharedSpecies->id}")->assertForbidden();
+        $this->getJson("/api/especes/{$otherUserSpecies->id}")->assertNotFound();
+        $this->putJson("/api/especes/{$otherUserSpecies->id}", ['nom_commun' => 'Modifiée'])->assertNotFound();
+
+        $created = $this->postJson('/api/especes', ['nom_commun' => 'Mon espèce'])->assertCreated();
+        $this->assertSame($this->user->id, $created->json('user_id'));
+    }
+
+    public function test_shared_and_foreign_feed_items_cannot_be_changed_or_used_for_stock_movements(): void
+    {
+        $sharedFeed = Aliment::factory()->create(['exploitation_id' => null]);
+        $otherUser = User::factory()->create();
+        $otherExploitation = Exploitation::factory()->for($otherUser)->create();
+        $otherFeed = Aliment::factory()->for($otherExploitation)->create();
+
+        $this->getJson("/api/aliments/{$sharedFeed->id}")->assertOk();
+        $this->patchJson("/api/aliments/{$sharedFeed->id}", ['nom' => 'Modifié'])->assertForbidden();
+        $this->deleteJson("/api/aliments/{$sharedFeed->id}")->assertForbidden();
+        $this->getJson("/api/aliments/{$otherFeed->id}")->assertNotFound();
+        $this->patchJson("/api/aliments/{$otherFeed->id}", ['nom' => 'Modifié'])->assertNotFound();
+
+        $this->postJson('/api/aliments', ['nom' => 'Aliment global'])->assertUnprocessable()
+            ->assertJsonValidationErrors('exploitation_id');
+
+        $exploitation = Exploitation::factory()->for($this->user)->create();
+        $bassin = Bassin::factory()->for($exploitation)->create();
+        $cycle = CycleElevage::factory()->for($bassin)->for(Espece::factory()->create())->create();
+        $this->postJson('/api/distributions-aliment', [
+            'cycle_elevage_id' => $cycle->id,
+            'aliment_id' => $sharedFeed->id,
+            'date_distribution' => now()->toDateString(),
+            'quantite_kg' => 1,
+            'prix_unitaire_kg' => 1,
+        ])->assertUnprocessable()->assertJsonValidationErrors('aliment_id');
+
+        $legacySharedDistribution = DistributionAliment::factory()
+            ->for($cycle)
+            ->for($sharedFeed, 'aliment')
+            ->create();
+        $this->patchJson("/api/distributions-aliment/{$legacySharedDistribution->id}", ['observations' => 'Modification'])
+            ->assertForbidden();
+        $this->deleteJson("/api/distributions-aliment/{$legacySharedDistribution->id}")->assertForbidden();
+    }
+
+    public function test_cycle_cannot_reference_another_users_private_species(): void
+    {
+        $exploitation = Exploitation::factory()->for($this->user)->create();
+        $bassin = Bassin::factory()->for($exploitation)->create();
+        $privateSpecies = Espece::factory()->create(['user_id' => User::factory()->create()->id]);
+
+        $this->postJson('/api/cycles-elevage', [
+            'bassin_id' => $bassin->id,
+            'espece_id' => $privateSpecies->id,
+            'date_debut' => now()->toDateString(),
+            'effectif_depart' => 100,
+        ])->assertUnprocessable()->assertJsonValidationErrors('espece_id');
     }
 
     public function test_a_basin_cannot_have_two_active_cycles(): void

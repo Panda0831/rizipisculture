@@ -106,7 +106,7 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
     for (const field of this.resource!.fields) {
       const validators = field.required ? [Validators.required] : [];
       this.form.addControl(field.key, new FormControl(field.type === 'checkbox' ? false : '', validators));
-      if (field.source && !this.options[field.source]) this.http.get<Page<Row>>(`/api/${field.source}?per_page=100`).subscribe({ next: page => { this.options[field.source!] = page.data; this.cdr.markForCheck(); }, error: e => this.requestError(e, 'Impossible de charger les choix de formulaire.') });
+      if (field.source && !this.options[field.source]) this.http.get<Page<Row>>(`/api/${field.source}?per_page=100${field.sourceQuery ?? ''}`).subscribe({ next: page => { this.options[field.source!] = page.data; this.cdr.markForCheck(); }, error: e => this.requestError(e, 'Impossible de charger les choix de formulaire.') });
     }
     if (this.id) this.http.get<Row>(`/api/${this.resource!.endpoint}/${this.id}`).subscribe({ next: row => { for (const field of this.resource!.fields) { let value = row[field.key] ?? (field.type === 'checkbox' ? false : ''); if (field.type === 'datetime-local' && value) value = String(value).slice(0, 16); this.form.controls[field.key].setValue(value); } this.busy = false; this.cdr.markForCheck(); }, error: e => { this.busy = false; this.requestError(e, 'Impossible de charger cet élément.'); } });
   }

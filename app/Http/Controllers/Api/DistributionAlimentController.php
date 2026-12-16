@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Aliment;
 use App\Models\DistributionAliment;
 use App\Models\User;
 use App\Services\StockService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,8 +33,8 @@ class DistributionAlimentController extends ApiResourceController
             'aliment_id' => [
                 'required', 'integer',
                 Rule::exists('aliments', 'id')->where(fn ($query) => $query
-                    ->whereNull('exploitation_id')
-                    ->orWhereIn('exploitation_id', fn ($subquery) => $subquery
+                    ->whereNotNull('exploitation_id')
+                    ->whereIn('exploitation_id', fn ($subquery) => $subquery
                         ->select('id')->from('exploitations')->where('user_id', $user->id))),
             ],
             'date_distribution' => ['required', 'date'],
@@ -51,6 +53,20 @@ class DistributionAlimentController extends ApiResourceController
         );
     }
 
+    protected function authorizeUpdate(User $user, Model $record): void
+    {
+        abort_unless(Aliment::query()->whereKey($record->aliment_id)
+            ->whereHas('exploitation', fn (Builder $query) => $query->where('user_id', $user->id))
+            ->exists(), 403);
+    }
+
+    protected function authorizeDestroy(User $user, Model $record): void
+    {
+        abort_unless(Aliment::query()->whereKey($record->aliment_id)
+            ->whereHas('exploitation', fn (Builder $query) => $query->where('user_id', $user->id))
+            ->exists(), 403);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -66,6 +82,7 @@ class DistributionAlimentController extends ApiResourceController
     {
         $user = $request->user();
         $record = $this->findForUser($user, $id);
+        $this->authorizeUpdate($user, $record);
         $rules = $this->rules($user);
 
         foreach ($rules as $field => $fieldRules) {
@@ -84,7 +101,9 @@ class DistributionAlimentController extends ApiResourceController
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $record = $this->findForUser($request->user(), $id);
+        $user = $request->user();
+        $record = $this->findForUser($user, $id);
+        $this->authorizeDestroy($user, $record);
 
         try {
             app(StockService::class)->deleteDistribution($record);

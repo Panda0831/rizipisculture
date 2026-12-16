@@ -34,6 +34,7 @@ abstract class ApiResourceController extends Controller
         $data = $request->validate($this->rules($user));
         $this->validateBusinessRules($data, $user);
         $data = $this->prepareForStore($data, $user);
+        $this->authorizeStore($user, $data);
         $modelClass = $this->modelClass;
 
         $record = $modelClass::query()->create($data);
@@ -51,6 +52,7 @@ abstract class ApiResourceController extends Controller
     {
         $user = $request->user();
         $record = $this->findForUser($user, $id);
+        $this->authorizeUpdate($user, $record);
         $rules = $this->rules($user);
 
         foreach ($rules as $field => $fieldRules) {
@@ -72,7 +74,9 @@ abstract class ApiResourceController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $record = $this->findForUser($request->user(), $id);
+        $user = $request->user();
+        $record = $this->findForUser($user, $id);
+        $this->authorizeDestroy($user, $record);
 
         try {
             $this->beforeDestroy($record);
@@ -91,6 +95,13 @@ abstract class ApiResourceController extends Controller
     {
         // Override in a resource controller when cross-field validation is needed.
     }
+
+    /** @param array<string, mixed> $data */
+    protected function authorizeStore(User $user, array $data): void {}
+
+    protected function authorizeUpdate(User $user, Model $record): void {}
+
+    protected function authorizeDestroy(User $user, Model $record): void {}
 
     protected function filterIndexQuery(Builder $query, Request $request): Builder
     {

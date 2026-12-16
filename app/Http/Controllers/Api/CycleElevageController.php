@@ -7,9 +7,9 @@ use App\Models\DistributionAliment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class CycleElevageController extends ApiResourceController
@@ -26,7 +26,12 @@ class CycleElevageController extends ApiResourceController
                     fn ($subquery) => $subquery->select('id')->from('exploitations')->where('user_id', $user->id),
                 )),
             ],
-            'espece_id' => ['required', 'integer', 'exists:especes,id'],
+            'espece_id' => [
+                'required', 'integer',
+                Rule::exists('especes', 'id')->where(fn ($query) => $query
+                    ->whereNull('user_id')
+                    ->orWhere('user_id', $user->id)),
+            ],
             'date_debut' => ['required', 'date'],
             'effectif_depart' => ['required', 'integer', 'min:0'],
             'effectif_actuel' => ['nullable', 'integer', 'min:0'],
@@ -51,7 +56,9 @@ class CycleElevageController extends ApiResourceController
             'exploitation_id' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        if (isset($filters['bassin_id'])) $query->where('bassin_id', $filters['bassin_id']);
+        if (isset($filters['bassin_id'])) {
+            $query->where('bassin_id', $filters['bassin_id']);
+        }
         if (isset($filters['exploitation_id'])) {
             $query->whereHas('bassin', fn (Builder $builder) => $builder->where('exploitation_id', $filters['exploitation_id']));
         }
