@@ -40,10 +40,10 @@ docker compose up --build
 ```
 
 L'application est exposée sur `http://localhost:8081`. Le conteneur backend prépare la clé
-Laravel si elle est absente et exécute les migrations au démarrage. Le seeder n'est pas exécuté
-automatiquement, puis exécute le seeder à chaque démarrage. Le seul compte créé par
-`DatabaseSeeder` est `test@example.com` avec le mot de passe `password`. À réserver à un
-environnement local de démonstration. Pour arrêter les services :
+Laravel si elle est absente, puis exécute les migrations et le seeder à chaque démarrage. Le
+seeder est idempotent : il crée le compte `test@example.com` avec le mot de passe `password`
+sans le dupliquer. Ce compte est réservé à un environnement local de démonstration. Pour arrêter
+les services :
 
 ```bash
 docker compose down
@@ -57,32 +57,32 @@ docker compose down -v
 
 ## Développement local
 
-Prérequis : PHP 8.3 ou plus récent, Composer, Node.js et npm. Depuis la racine :
+Prérequis : PHP 8.3 ou plus récent, Composer, Node.js 24 et npm. Depuis la racine du dépôt,
+la commande de préparation installe les dépendances PHP et JavaScript, crée `.env` si absent,
+génère la clé uniquement si elle manque, crée la base SQLite si absente, exécute migrations et
+seed, puis compile les assets Blade et Angular :
 
 ```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate --seed
+composer setup
 ```
 
-Lancer Laravel :
+Dans un premier terminal, lancer l'API Laravel :
 
 ```bash
 php artisan serve
 ```
 
-Dans un autre terminal, installer et lancer Angular :
+Dans un second terminal, lancer Angular :
 
 ```bash
 cd frontend
-npm install
 npm start
 ```
 
-La configuration de proxy/domaine doit permettre à Angular d'appeler Laravel sur la même
-origine ou via une URL configurée ; le déploiement Docker utilise Nginx comme reverse proxy.
+Ouvrir `http://localhost:4200`. `npm start` utilise `frontend/proxy.conf.json` pour transmettre
+`/api`, `/login` et `/logout` à Laravel sur `http://127.0.0.1:8000`, afin que la session et le
+cookie XSRF fonctionnent en développement. Le déploiement Docker utilise Nginx pour le même
+routage sur `http://localhost:8081`.
 
 ## API
 

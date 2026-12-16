@@ -35,12 +35,15 @@
     },
     "scripts": {
         "setup": [
-            "composer install",
+            "composer install --no-interaction",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
-            "@php artisan migrate --force",
-            "npm install --ignore-scripts",
-            "npm run build"
+            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
+            "@php -r \"if (! preg_match('/^APP_KEY=.+/m', file_get_contents('.env'))) { passthru(PHP_BINARY.' artisan key:generate --no-interaction', \\$status); exit(\\$status); }\"",
+            "@php artisan migrate --seed --force --no-interaction",
+            "npm ci",
+            "npm run build",
+            "npm --prefix frontend ci",
+            "npm --prefix frontend run build"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",

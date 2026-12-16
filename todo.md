@@ -21,8 +21,10 @@
 - [x] Modèles, migrations et factories des 12 modèles / 11 ressources métier.
 - [x] Authentification Laravel Breeze ; connexion Angular via session et cookie XSRF.
 - [x] Docker Compose backend Laravel + frontend Angular.
-- [ ] Consolider les scripts d'installation et de lancement : aligner `composer setup`, Docker
-  (qui migre et seed au démarrage) et les instructions locales.
+- [x] Consolider les scripts d'installation et de lancement : `composer setup` prépare les
+  dépendances PHP/JS, `.env`, SQLite, migrations et seed ; Docker suit le même cycle au démarrage.
+- [x] Configurer le proxy Angular local vers Laravel pour que session, API et XSRF fonctionnent
+  sur `localhost:4200` sans configuration manuelle.
 - [ ] Ajouter une configuration d'environnement et de production vérifiée (clé, debug, URL,
   stockage, permissions, persistance SQLite).
 - [ ] Ajouter les services Python annoncés dans l'architecture cible — aucun service Python
@@ -129,3 +131,5 @@
   références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.
 - Isolation lecture/modification/suppression : tests couvrent désormais les onze ressources ;
   les données étrangères restent présentes après les requêtes interdites.
+- Installation/lancement : commande `composer setup` validée structurellement, build Angular
+  et démarrage du serveur Angular avec le proxy configuré vérifiés.
