@@ -13,7 +13,7 @@
 - Contrôle d'accès aux données implémenté par filtrage et règles de validation dans les contrôleurs API.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
 - Docker Compose décrit deux conteneurs, backend et frontend.
-- Vérification du 16/12/2026 : 54 tests PHPUnit réussis (310 assertions) ; `npm run build`
+- Vérification du 16/12/2026 : 55 tests PHPUnit réussis (343 assertions) ; `npm run build`
   réussi ; `php artisan route:list --path=api` expose 57 routes.
 
 ## Socle et lancement
@@ -43,8 +43,9 @@
 - [ ] Ajouter des Form Requests métier (actuellement seule la validation du profil utilise
   un Form Request dédié).
 - [ ] Définir des Policies / rôles côté Laravel (le répertoire `app/Policies` est vide).
-- [ ] Étendre les tests d'isolation à la modification et suppression de chaque ressource, aux
-  références croisées et aux comptes avec rôles.
+- [x] Vérifier que modification et suppression des données d'un autre utilisateur renvoient
+  404 pour les onze ressources métier.
+- [ ] Étendre les tests d'isolation aux références croisées et aux comptes avec rôles.
 - [ ] Décider si l'API doit passer à Sanctum : actuellement les routes API utilisent la session
   Laravel (`web` + `auth`), aucun middleware `auth:sanctum` n'est configuré.
 - [x] Protéger les référentiels partagés (`Espece` et aliments sans exploitation) contre les
@@ -120,9 +121,11 @@
 
 ## Notes de vérification
 
-- `php artisan test` : 54 tests réussis, 310 assertions.
+- `php artisan test` : 55 tests réussis, 343 assertions.
 - `npm run build` dans `frontend/` : compilation réussie.
 - `php artisan route:list --path=api` : 57 routes déclarées.
 - Le build Docker complet n'a pas été lancé pendant cette vérification.
 - Revue d'accès : tests ajoutés pour espèces partagées/privées, aliments communs et étrangers,
   références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.
+- Isolation lecture/modification/suppression : tests couvrent désormais les onze ressources ;
+  les données étrangères restent présentes après les requêtes interdites.

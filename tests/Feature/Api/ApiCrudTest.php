@@ -8,8 +8,12 @@ use App\Models\CycleElevage;
 use App\Models\DistributionAliment;
 use App\Models\Espece;
 use App\Models\Exploitation;
+use App\Models\Mortalite;
+use App\Models\PrelevementEau;
 use App\Models\Recolte;
+use App\Models\Traitement;
 use App\Models\User;
+use App\Models\Vente;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -86,6 +90,55 @@ class ApiCrudTest extends TestCase
             ->assertOk()
             ->assertJsonCount(0, 'data');
         $this->getJson("/api/exploitations/{$otherUserExploitation->id}")->assertNotFound();
+    }
+
+    public function test_users_cannot_update_or_delete_another_users_business_records(): void
+    {
+        $otherUser = User::factory()->create();
+        $exploitation = Exploitation::factory()->for($otherUser)->create();
+        $bassin = Bassin::factory()->for($exploitation)->create();
+        $espece = Espece::factory()->create(['user_id' => $otherUser->id]);
+        $cycle = CycleElevage::factory()->for($bassin)->for($espece)->create();
+        $aliment = Aliment::factory()->for($exploitation)->create();
+        $distribution = DistributionAliment::factory()->forCycle($cycle)->for($aliment)->create();
+        $mortalite = Mortalite::factory()->forCycle($cycle)->create();
+        $prelevement = PrelevementEau::factory()->forCycle($cycle)->create();
+        $traitement = Traitement::factory()->forCycle($cycle)->create();
+        $recolte = Recolte::factory()->forCycle($cycle)->create();
+        $vente = Vente::factory()->forRecolte($recolte)->create();
+
+        $records = [
+            'exploitations' => $exploitation,
+            'bassins' => $bassin,
+            'especes' => $espece,
+            'cycles-elevage' => $cycle,
+            'aliments' => $aliment,
+            'distributions-aliment' => $distribution,
+            'mortalites' => $mortalite,
+            'prelevements-eau' => $prelevement,
+            'traitements' => $traitement,
+            'recoltes' => $recolte,
+            'ventes' => $vente,
+        ];
+
+        foreach ($records as $resource => $record) {
+            $url = "/api/{$resource}/{$record->id}";
+
+            $this->patchJson($url, [])->assertNotFound();
+            $this->deleteJson($url)->assertNotFound();
+        }
+
+        $this->assertDatabaseHas('exploitations', ['id' => $exploitation->id]);
+        $this->assertDatabaseHas('bassins', ['id' => $bassin->id]);
+        $this->assertDatabaseHas('especes', ['id' => $espece->id]);
+        $this->assertDatabaseHas('cycle_elevages', ['id' => $cycle->id]);
+        $this->assertDatabaseHas('aliments', ['id' => $aliment->id]);
+        $this->assertDatabaseHas('distribution_aliments', ['id' => $distribution->id]);
+        $this->assertDatabaseHas('mortalites', ['id' => $mortalite->id]);
+        $this->assertDatabaseHas('prelevement_eaux', ['id' => $prelevement->id]);
+        $this->assertDatabaseHas('traitements', ['id' => $traitement->id]);
+        $this->assertDatabaseHas('recoltes', ['id' => $recolte->id]);
+        $this->assertDatabaseHas('ventes', ['id' => $vente->id]);
     }
 
     public function test_shared_species_are_readable_but_only_their_owner_can_change_private_species(): void

@@ -18,7 +18,7 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   à leur propriétaire. Les Policies Laravel et Form Requests métier restent à créer.
 - Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
   calculés des distributions/ventes sont implémentés.
-- Vérifications exécutées : 54 tests PHPUnit réussis (310 assertions), build Angular réussi,
+- Vérifications exécutées : 55 tests PHPUnit réussis (343 assertions), build Angular réussi,
   57 routes API déclarées.
 
 ## Architecture
@@ -113,7 +113,7 @@ cd frontend
 npm run build
 ```
 
-Résultat de la vérification du 16/12/2026 : 51 tests réussis et build Angular réussi.
+Résultat de la vérification du 16/12/2026 : 55 tests réussis et build Angular réussi.
 
 ## Documentation du modèle
 
