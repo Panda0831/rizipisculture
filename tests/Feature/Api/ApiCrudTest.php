@@ -246,6 +246,62 @@ class ApiCrudTest extends TestCase
             ->assertJsonValidationErrors('cycle_elevage_id');
     }
 
+    public function test_updates_cannot_link_owned_records_to_another_users_references(): void
+    {
+        $foreignUser = User::factory()->create();
+        $foreignExploitation = Exploitation::factory()->for($foreignUser)->create();
+        $foreignBassin = Bassin::factory()->for($foreignExploitation)->create();
+        $foreignEspece = Espece::factory()->create(['user_id' => $foreignUser->id]);
+        $foreignCycle = CycleElevage::factory()->for($foreignBassin)->for($foreignEspece)->create();
+        $foreignAliment = Aliment::factory()->for($foreignExploitation)->create();
+        $foreignRecolte = Recolte::factory()->forCycle($foreignCycle)->create();
+
+        $exploitation = Exploitation::factory()->for($this->user)->create();
+        $bassin = Bassin::factory()->for($exploitation)->create();
+        $espece = Espece::factory()->create(['user_id' => $this->user->id]);
+        $cycle = CycleElevage::factory()->for($bassin)->for($espece)->create();
+        $aliment = Aliment::factory()->for($exploitation)->create();
+        $distribution = DistributionAliment::factory()->forCycle($cycle)->for($aliment)->create();
+        $mortalite = Mortalite::factory()->forCycle($cycle)->create();
+        $prelevement = PrelevementEau::factory()->forCycle($cycle)->create();
+        $traitement = Traitement::factory()->forCycle($cycle)->create();
+        $recolte = Recolte::factory()->forCycle($cycle)->create();
+        $vente = Vente::factory()->forRecolte($recolte)->create();
+
+        $this->patchJson("/api/bassins/{$bassin->id}", ['exploitation_id' => $foreignExploitation->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('exploitation_id');
+        $this->patchJson("/api/cycles-elevage/{$cycle->id}", [
+            'bassin_id' => $foreignBassin->id,
+            'espece_id' => $foreignEspece->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['bassin_id', 'espece_id']);
+        $this->patchJson("/api/aliments/{$aliment->id}", ['exploitation_id' => $foreignExploitation->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('exploitation_id');
+        $this->patchJson("/api/distributions-aliment/{$distribution->id}", [
+            'cycle_elevage_id' => $foreignCycle->id,
+            'aliment_id' => $foreignAliment->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['cycle_elevage_id', 'aliment_id']);
+        $this->patchJson("/api/mortalites/{$mortalite->id}", ['cycle_elevage_id' => $foreignCycle->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('cycle_elevage_id');
+        $this->patchJson("/api/prelevements-eau/{$prelevement->id}", ['cycle_elevage_id' => $foreignCycle->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('cycle_elevage_id');
+        $this->patchJson("/api/traitements/{$traitement->id}", ['cycle_elevage_id' => $foreignCycle->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('cycle_elevage_id');
+        $this->patchJson("/api/recoltes/{$recolte->id}", ['cycle_elevage_id' => $foreignCycle->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('cycle_elevage_id');
+        $this->patchJson("/api/ventes/{$vente->id}", ['recolte_id' => $foreignRecolte->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('recolte_id');
+
+        $this->assertDatabaseHas('bassins', ['id' => $bassin->id, 'exploitation_id' => $exploitation->id]);
+        $this->assertDatabaseHas('cycle_elevages', ['id' => $cycle->id, 'bassin_id' => $bassin->id, 'espece_id' => $espece->id]);
+        $this->assertDatabaseHas('aliments', ['id' => $aliment->id, 'exploitation_id' => $exploitation->id]);
+        $this->assertDatabaseHas('distribution_aliments', ['id' => $distribution->id, 'cycle_elevage_id' => $cycle->id, 'aliment_id' => $aliment->id]);
+        $this->assertDatabaseHas('mortalites', ['id' => $mortalite->id, 'cycle_elevage_id' => $cycle->id]);
+        $this->assertDatabaseHas('prelevement_eaux', ['id' => $prelevement->id, 'bassin_id' => $bassin->id, 'cycle_elevage_id' => $cycle->id]);
+        $this->assertDatabaseHas('traitements', ['id' => $traitement->id, 'bassin_id' => $bassin->id, 'cycle_elevage_id' => $cycle->id]);
+        $this->assertDatabaseHas('recoltes', ['id' => $recolte->id, 'cycle_elevage_id' => $cycle->id]);
+        $this->assertDatabaseHas('ventes', ['id' => $vente->id, 'recolte_id' => $recolte->id]);
+    }
+
     /** @return array{array<string, mixed>, array<string, mixed>, string, mixed} */
     private function payloadFor(string $resource): array
     {

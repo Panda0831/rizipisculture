@@ -10,10 +10,11 @@
 - Backend Laravel avec 12 modèles Eloquent et 11 ressources métier.
 - API de session protégée par le middleware `web` + `auth`, utilisée en même origine par Angular.
 - CRUD API et écrans Angular génériques pour les 11 ressources ; écrans dédiés aux exploitations.
-- Contrôle d'accès aux données implémenté par filtrage et règles de validation dans les contrôleurs API.
+- Contrôle d'accès aux données appliqué par les contrôleurs API ; les tests couvrent lecture,
+  création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
 - Docker Compose décrit deux conteneurs, backend et frontend.
-- Vérification du 16/12/2026 : 55 tests PHPUnit réussis (343 assertions) ; `npm run build`
+- Vérification du 16/12/2026 : 56 tests PHPUnit réussis (381 assertions) ; `npm run build`
   réussi ; `php artisan route:list --path=api` expose 57 routes.
 
 ## Socle et lancement
@@ -35,7 +36,8 @@
 - [x] API CRUD authentifiée pour exploitations, bassins, espèces, cycles, aliments,
   distributions, mortalités, prélèvements d'eau, traitements, récoltes et ventes.
 - [x] Isolation des exploitations appliquée par requêtes filtrées et validations des clés liées
-  dans les contrôleurs API ; tests couvrent la lecture et la création inter-utilisateurs.
+  dans les contrôleurs API ; tests couvrent lecture/création et refus des mises à jour ou suppressions
+  inter-utilisateurs, ainsi que les références étrangères dans les mises à jour.
 - [x] Espèces communes visibles en lecture seule ; chaque utilisateur peut gérer ses espèces privées.
 - [x] Aliments communs visibles en lecture seule ; seuls les aliments liés à ses exploitations
   peuvent être modifiés ou utilisés dans une distribution.
@@ -47,9 +49,12 @@
 - [ ] Définir des Policies / rôles côté Laravel (le répertoire `app/Policies` est vide).
 - [x] Vérifier que modification et suppression des données d'un autre utilisateur renvoient
   404 pour les onze ressources métier.
-- [ ] Étendre les tests d'isolation aux références croisées et aux comptes avec rôles.
-- [ ] Décider si l'API doit passer à Sanctum : actuellement les routes API utilisent la session
-  Laravel (`web` + `auth`), aucun middleware `auth:sanctum` n'est configuré.
+- [x] Tester les mises à jour qui tentent de rattacher des bassins, cycles, aliments, distributions,
+  mortalités, prélèvements, traitements, récoltes ou ventes aux références d'un autre utilisateur.
+- [ ] Ajouter les tests de rôles après l'implémentation des rôles et Policies.
+- [x] Choisir l'authentification par session Laravel pour Angular servi sur la même origine ;
+  le proxy local et le reverse proxy Docker conservent session et cookie XSRF.
+- [ ] Confirmer si le cahier des charges impose Sanctum pour des clients API externes.
 - [x] Protéger les référentiels partagés (`Espece` et aliments sans exploitation) contre les
   modifications, suppressions et mouvements de stock non autorisés.
 - [ ] Ajouter pagination/filtrage/recherche cohérents aux listes métier ; seule la pagination
@@ -115,15 +120,14 @@
 
 ## Ordre conseillé
 
-1. Étendre les tests d'isolation à la modification/suppression de chaque ressource et aux références croisées.
-2. Introduire Form Requests et Policies selon les exigences du projet.
-3. Ajouter les alertes qualité de l'eau et leurs tests.
-4. Ajouter le calcul de rentabilité par cycle et les indicateurs de pilotage.
-5. Créer des données de démo, puis préparer le rapport.
+1. Introduire Form Requests et Policies selon les exigences du projet.
+2. Ajouter les alertes qualité de l'eau et leurs tests.
+3. Ajouter le calcul de rentabilité par cycle et les indicateurs de pilotage.
+4. Créer des données de démo, puis préparer le rapport.
 
 ## Notes de vérification
 
-- `php artisan test` : 55 tests réussis, 343 assertions.
+- `php artisan test` : 56 tests réussis, 381 assertions.
 - `npm run build` dans `frontend/` : compilation réussie.
 - `php artisan route:list --path=api` : 57 routes déclarées.
 - Le build Docker complet n'a pas été lancé pendant cette vérification.
@@ -131,5 +135,7 @@
   références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.
 - Isolation lecture/modification/suppression : tests couvrent désormais les onze ressources ;
   les données étrangères restent présentes après les requêtes interdites.
+- Références liées : tests d'update couvrent les références d'un autre compte pour les ressources
+  métier concernées ; les enregistrements gardent leurs références initiales.
 - Installation/lancement : commande `composer setup` validée structurellement, build Angular
   et démarrage du serveur Angular avec le proxy configuré vérifiés.
