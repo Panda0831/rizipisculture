@@ -1,118 +1,121 @@
-# Backlog & Sprints - Rizipisculture
+# Suivi du projet — Rizipisciculture
 
-> État au 17/11/2026 : modèle de données complet (12 modèles Eloquent, 11 tables métier,
-> migrations, factories, 37 tests verts). Le volet pisciculture est couvert au niveau
-> données ; le volet riz (parcelles, campagnes riz, volume d'eau alloué) reste planifié —
-> voir `../BACKLOG.md`.
+> État vérifié le 16/12/2026 à partir du code, des routes et des suites automatisées.
+> Backlog fonctionnel de référence : [`../BACKLOG.md`](../BACKLOG.md). Les cases cochées
+> correspondent à une fonctionnalité repérée dans le dépôt ; les validations exécutées
+> pendant cette revue sont indiquées séparément.
 
-- [x] Sprint 0 : Initialisation (Terminé)
-- [x] Initialisation du projet Laravel 13
-- [x] Configuration SQLite
-- [x] Installation et scaffolding Laravel Breeze (Blade + auth)
-- [x] Mise en place de l'architecture (app/Services, app/Policies, app/Events, app/Listeners, app/Jobs, app/Http/Requests, app/Http/Resources)
-- [x] Initialisation Git
-- [x] Tests d'authentification, profil et modèles verts (27 tests)
-- [x] Structure de base prête pour le développement
+## État actuel
 
-## Évolution de la stack (à planifier)
+- Backend Laravel avec 12 modèles Eloquent et 11 ressources métier.
+- API de session protégée par le middleware `web` + `auth`, utilisée en même origine par Angular.
+- CRUD API et écrans Angular génériques pour les 11 ressources ; écrans dédiés aux exploitations.
+- Contrôle d'accès aux données implémenté par filtrage et règles de validation dans les contrôleurs API.
+- Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
+- Docker Compose décrit deux conteneurs, backend et frontend.
+- Vérification du 16/12/2026 : 51 tests PHPUnit réussis (285 assertions) ; `npm run build`
+  réussi ; `php artisan route:list --path=api` expose 57 routes.
 
-- [x] Créer le frontend Angular séparé (squelette)
-- [ ] Faire de Laravel le backend API REST (authentification incluse)
-- [ ] Créer les services Python pour le machine learning et la crypto
-- [ ] Définir les contrats API entre Angular, Laravel et les services Python
-- [x] Dockeriser le backend Laravel et le frontend Angular dans des conteneurs séparés
-- [x] Orchestrer le démarrage local du frontend et du backend avec Docker Compose
-- [ ] Mettre à jour les scripts d'installation, lancement et déploiement
-- [ ] Remplacer progressivement les vues Blade par les écrans Angular
+## Socle et lancement
 
-## Sprint 1 : Gestion des exploitations (En cours)
+- [x] Modèles, migrations et factories des 12 modèles / 11 ressources métier.
+- [x] Authentification Laravel Breeze ; connexion Angular via session et cookie XSRF.
+- [x] Docker Compose backend Laravel + frontend Angular.
+- [ ] Consolider les scripts d'installation et de lancement : aligner `composer setup`, Docker
+  (qui migre et seed au démarrage) et les instructions locales.
+- [ ] Ajouter une configuration d'environnement et de production vérifiée (clé, debug, URL,
+  stockage, permissions, persistance SQLite).
+- [ ] Ajouter les services Python annoncés dans l'architecture cible — aucun service Python
+  n'est présent actuellement.
 
-- [x] Modèle `Exploitation` (nom, adresse, superficie, propriétaire, etc.)
-- [x] Migration et relation avec `User`
-- [x] Factory et tests des relations/cascades du modèle
-- [x] CRUD Exploitations Angular connecté à l'API (liste, création, détail, modification, suppression)
-- [ ] Politiques d'accès (un utilisateur ne voit que ses exploitations)
-- [ ] Form Requests pour validation
-- [ ] Vues Blade pour le CRUD
-- [ ] Tests feature pour le CRUD exploitations
+## Accès, validation et API
 
-## Sprint 2 : Gestion des bassins / parcelles aquacoles (En cours)
+- [x] API CRUD authentifiée pour exploitations, bassins, espèces, cycles, aliments,
+  distributions, mortalités, prélèvements d'eau, traitements, récoltes et ventes.
+- [x] Isolation des exploitations appliquée par requêtes filtrées et validations des clés liées
+  dans les contrôleurs API ; tests couvrent la lecture et la création inter-utilisateurs.
+- [x] Validation Laravel présente dans les contrôleurs API.
+- [ ] Ajouter des Form Requests métier (actuellement seule la validation du profil utilise
+  un Form Request dédié).
+- [ ] Définir des Policies / rôles côté Laravel (le répertoire `app/Policies` est vide).
+- [ ] Étendre les tests d'isolation à la modification et suppression de chaque ressource, aux
+  références croisées et aux comptes avec rôles.
+- [ ] Décider si l'API doit passer à Sanctum : actuellement les routes API utilisent la session
+  Laravel (`web` + `auth`), aucun middleware `auth:sanctum` n'est configuré.
+- [ ] Vérifier les droits sur les référentiels partagés (`Espece` et aliments sans exploitation)
+  afin d'éviter la modification ou suppression globale par tout compte connecté.
+- [ ] Ajouter pagination/filtrage/recherche cohérents aux listes métier ; seule la pagination
+  générique et certains filtres de cycles sont visibles actuellement.
 
-- [x] Modèle `Bassin` (nom, type, superficie, capacité, exploitation_id)
-- [x] Relation Exploitation -> Bassins
-- [x] Migration et factory de `Bassin`
-- [x] CRUD Bassins par exploitation
-- [x] Gestion des types de bassins (étang, vivier, bac, etc.)
-- [x] Validation et règles métier
-- [x] Tests associés
+## Exploitations, bassins et cycles
 
-## Sprint 3 : Espèces et cycles d'élevage (En cours — modèle fait)
+- [x] CRUD Angular et API des exploitations et des bassins.
+- [x] CRUD des espèces et des cycles d'élevage.
+- [x] Ouverture d'un cycle et fermeture via une route dédiée.
+- [x] Un seul cycle actif par bassin, contrôlé en validation et par index unique partiel.
+- [x] Calcul de l'effectif courant après déclaration de mortalité et récolte.
+- [x] Historique/filtrage des cycles par bassin et exploitation.
+- [ ] Vérifier et consolider les règles métier de dates, fermeture et statut des cycles.
+- [ ] Ajouter la gestion des rôles Administrateur / Responsable / Agent si le cahier des charges
+  exige plusieurs rôles.
 
-- [x] Modèle `Espece` (nom commun, nom scientifique, paramètres optimaux)
-- [x] Modèle `CycleElevage` (date début/fin, statut, effectif, bassin_id, espece_id)
-- [x] Migrations et factories des deux modèles
-- [x] Relations `Bassin.cycleElevages()`, `Bassin.cycleEnCours()`, `Espece.cycleElevages()`
-- [x] CRUD Espèces et cycles d'élevage
-- [x] Gestion des cycles d'élevage (ouverture/fermeture)
-- [x] Règle métier : au plus un cycle `en_cours` par bassin (index unique partiel en BDD, testé)
-- [x] Validation API de l'unicité du cycle actif (message utilisateur propre)
-- [x] Suivi de l'effectif (depuis mortalités et récoltes)
-- [x] Historique par bassin/exploitation
-- [x] Tests
+## Alimentation et stocks
 
-## Sprint 4 : Alimentation et intrants (En cours — modèle fait)
+- [x] CRUD aliments et distributions.
+- [x] Décrément, restitution et ajustement du stock à la création, modification et suppression.
+- [x] Transactions et verrouillage des lignes d'aliments pendant les mouvements.
+- [x] Refus d'une distribution qui rendrait le stock négatif.
+- [x] Calcul du montant historisé de chaque distribution.
+- [x] Alerte de stock faible affichée dans l'écran Angular des aliments.
+- [x] Tests de flux de stock.
+- [ ] Calculer le taux de conversion alimentaire (FCR) avec une définition métier documentée.
+- [ ] Ajouter une traçabilité dédiée des mouvements de stock (aucun registre immuable distinct
+  des distributions n'est présent).
 
-- [x] Modèle `Aliment` avec migration, factory et relation à `Exploitation`
-- [x] Modèle `DistributionAliment` avec migration et factory (prix et montant historisés)
-- [x] CRUD Aliments et distributions
-- [x] Suivi de la consommation par cycle (quantités, coûts et ventilation par aliment)
-- [ ] Calculs de taux de conversion alimentaire (FCR)
-- [x] Gestion des stocks d'aliments (StockService, transaction, refus du stock négatif)
-- [x] Ajustement atomique du stock à la création, modification et suppression d'une distribution
-- [x] Verrouillage des aliments pendant les mouvements de stock (`lockForUpdate`)
-- [x] Alertes stock faible dans la liste des aliments
-- [x] Tests
+## Eau et suivi sanitaire
 
-## Sprint 5 : Qualité de l'eau et suivi sanitaire (En cours — modèle fait)
+- [x] CRUD des prélèvements d'eau et traitements.
+- [x] Vérification que le cycle facultatif d'un prélèvement/traitement appartient au bassin.
+- [ ] Déclencher et exposer des alertes sur les seuils critiques (par ex. O₂ < 3 mg/L).
+- [ ] Ajouter un historique graphique des mesures par bassin.
+- [ ] Créer un carnet sanitaire consultable.
+- [ ] Replanifier le volet riz : parcelles, campagnes riz, allocation d'eau et opérations
+  d'irrigation, après validation du périmètre universitaire.
 
-- [x] Modèle `PrelevementEau` (pH, température, oxygène, ammoniac, nitrites, nitrates, transparence)
-- [x] Modèle `Traitement` (interventions sanitaires, rattachées au bassin)
-- [x] Migrations et factories des deux modèles
-- [x] Saisie des prélèvements et traitements (CRUD)
-- [ ] Graphiques de suivi qualité eau
-- [ ] Alertes seuils critiques (ex. oxygène < 3 mg/L)
-- [ ] Carnet sanitaire
-- [x] Tests
+## Récoltes, ventes et pilotage
 
-## Sprint 6 : Récoltes, ventes et traçabilité (En cours — modèle fait)
+- [x] CRUD des récoltes et ventes.
+- [x] Recalcul de l'effectif à partir des mortalités et du nombre de poissons récoltés.
+- [x] Calcul du montant total des ventes à partir du prix et de la quantité.
+- [ ] Calculer la rentabilité par cycle avec un `FinanceService` et des règles de coûts explicites.
+- [ ] Renforcer la traçabilité de l'alevin à la récolte et à la vente.
+- [ ] Ajouter le tableau de bord avec KPIs par exploitation et indicateurs métier.
+- [ ] Ajouter les graphiques, exports PDF/CSV et rapports de campagne.
+- [ ] Ajouter notifications, rappels et traitements en file d'attente.
+- [ ] Ajouter cache et invalidation des statistiques du tableau de bord.
 
-- [x] Modèle `Recolte` (date, type, quantité, poids moyen, cycle_elevage_id)
-- [x] Modèle `Vente` (client, quantité, prix unitaire, montant, mode de paiement, statut)
-- [x] Migrations et factories des deux modèles
-- [x] CRUD Récoltes et ventes
-- [ ] Calcul de rentabilité par cycle
-- [ ] Traçabilité (de l'alevin à la vente)
-- [ ] Facturation basique
-- [ ] Rapports et tableaux de bord
-- [x] Tests
+## Données de démo et livrables
 
-## Sprint 7 : Tableau de bord et rapports (À faire)
+- [x] Factories de tous les modèles métier.
+- [ ] Créer un seeder reproductible avec des données de démonstration cohérentes ; actuellement
+  `DatabaseSeeder` crée seulement `test@example.com` / `password`.
+- [x] Mettre à jour le README avec les commandes vérifiées, le démarrage Docker, les migrations,
+  le seeding, les tests et les comptes de démonstration.
+- [x] MCD / MLD et spécification des modèles présents.
+- [ ] Rédiger le rapport technique de 15–25 pages.
+- [ ] Préparer une démonstration des transactions, de l'isolation, des règles métier et des tests.
 
-- [ ] Dashboard avec KPIs par exploitation
-- [ ] Statistiques globales
-- [ ] Graphiques (Chart.js ou similaire)
-- [ ] Export PDF/CSV
-- [ ] Notifications et rappels
-- [ ] Optimisations et tests finaux
+## Ordre conseillé
 
-## Livrables transverses (en continu)
+1. Corriger les contrôles d'accès des référentiels partagés et compléter les tests d'isolation.
+2. Introduire Form Requests et Policies selon les exigences du projet.
+3. Ajouter les alertes qualité de l'eau et leurs tests.
+4. Ajouter le calcul de rentabilité par cycle et les indicateurs de pilotage.
+5. Créer des données de démo, puis mettre à jour le guide de lancement et préparer le rapport.
 
-- [x] MCD / MLD à jour (`MCD_MLD.md`) et spécification des modèles (`modele_impl.md`)
-- [x] README du projet (installation, lancement, tests, compte de démo)
-- [ ] Seeders : jeu de données rizipisculture crédible et reconstructible en 1 commande
-- [x] API REST CRUD authentifiée pour les 11 ressources métier, isolation par exploitation
-- [x] Tests feature des endpoints (CRUD, authentification, isolation et règles métier)
-- [ ] Rapport technique (15–25 p.)
+## Notes de vérification
 
-- '
-- 9
+- `php artisan test` : 51 tests réussis, 285 assertions.
+- `npm run build` dans `frontend/` : compilation réussie.
+- `php artisan route:list --path=api` : 57 routes déclarées.
+- Le build Docker complet n'a pas été lancé pendant cette vérification.

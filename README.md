@@ -1,144 +1,122 @@
-# Rizipisculture — Plateforme de gestion d'exploitation
+# Rizipisciculture — gestion d'exploitation
 
-Application de gestion d'une exploitation rizipisculture (volet aquacole) : bassins,
-espèces, cycles d'élevage, alimentation, mortalité, qualité de l'eau, récoltes et ventes.
+Application de gestion aquacole : exploitations, bassins, espèces, cycles d'élevage,
+alimentation, mortalités, qualité de l'eau, traitements, récoltes et ventes. Le volet riz
+(parcelles et campagnes riz, allocation d'eau) reste à cadrer avec l'enseignant.
 
-## Architecture cible
+## État vérifié
 
-Le projet adopte une architecture séparée :
+Vérification effectuée le 16/12/2026. Le détail du suivi se trouve dans [`todo.md`](todo.md)
+et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
 
-| Partie | Technologie | Responsabilité |
+- Laravel fournit une API CRUD authentifiée pour 11 ressources métier ; l'authentification
+  utilisée par Angular est la session Laravel avec cookie XSRF.
+- Angular comporte des écrans dédiés aux exploitations et des écrans CRUD génériques pour
+  les autres ressources.
+- Les contrôleurs filtrent les données par propriétaire et valident les références liées.
+  Les Policies Laravel et les Form Requests métier restent à créer.
+- Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
+  calculés des distributions/ventes sont implémentés.
+- Vérifications exécutées : 51 tests PHPUnit réussis (285 assertions), build Angular réussi,
+  57 routes API déclarées.
+
+## Architecture
+
+| Partie | Technologie | État |
 |---|---|---|
-| Frontend | Angular | Interface utilisateur et consommation de l'API |
-| Backend | Laravel (PHP) | API REST, authentification, règles métier et accès aux données |
-| Machine learning et crypto | Python | Services spécialisés appelés par le backend |
-| Conteneurisation | Docker | Conteneurs séparés pour le frontend et le backend |
-| Base de données | SQLite actuellement | Stockage des données métier (migration éventuelle à documenter) |
-
-Le dépôt contient encore le scaffolding Laravel Breeze/Blade et Vite, ainsi qu'un
-squelette Angular séparé. Les services Python restent à créer. Le frontend Angular et
-le backend Laravel sont configurés pour tourner dans des conteneurs Docker séparés.
-
-Projet individuel universitaire mené selon une démarche **Scrum** — backlog et plan
-de sprints dans [`../BACKLOG.md`](../BACKLOG.md) et [`todo.md`](todo.md).
-
-## État d'avancement
-
-| Partie | Contenu | État |
-|---|---|---|
-| Sprint 0 — Initialisation | Laravel 13.38, Breeze (auth), architecture, SQLite, Git | ✅ Terminé |
-| Évolution de la stack | Squelette Angular, API Laravel et conteneurs Docker front/back ; services Python à créer | 🚧 En cours |
-| Modèle de données | 12 modèles Eloquent, 11 tables métier, migrations, factories, tests | ✅ Terminé |
-| CRUD Exploitations / Bassins | Contrôleurs, Form Requests, Policies, vues Blade | 🚧 En cours |
-| Espèces & cycles, alimentation, eau, récoltes, ventes | Interfaces utilisateur, règles métier, services | ⬜ À venir |
-| Dashboard, API REST, tests de sécurité, rapport | Finitions (Sprint 5 du backlog) | ⬜ À venir |
-
-## Modèle de données
-
-12 modèles Eloquent reliés entre eux (MCD / MLD complets dans [`MCD_MLD.md`](MCD_MLD.md),
-spécification dans [`modele_impl.md`](modele_impl.md)) :
-
-| Modèle | Table | Rôle |
-|---|---|---|
-| `User` | `users` | Compte utilisateur (Breeze), possède des exploitations |
-| `Exploitation` | `exploitations` | Exploitation appartenant à un utilisateur |
-| `Bassin` | `bassins` | Bassin / étang / vivier d'une exploitation |
-| `Espece` | `especes` | Référentiel des espèces (paramètres optimaux pH / température) |
-| `CycleElevage` | `cycle_elevages` | Cycle d'élevage (bassin × espèce), statut `en_cours` / `termine` / `annule` |
-| `Aliment` | `aliments` | Aliments / intrants avec stock actuel et seuil minimum |
-| `DistributionAliment` | `distribution_aliments` | Distribution d'aliment (prix et montant historisés) |
-| `Mortalite` | `mortalites` | Déclarations de mortalité par cycle |
-| `PrelevementEau` | `prelevement_eaux` | Relevés qualité d'eau (pH, O₂, NH₃, NO₂⁻, NO₃⁻, température…) |
-| `Traitement` | `traitements` | Interventions sanitaires par bassin |
-| `Recolte` | `recoltes` | Récoltes partielles / totales d'un cycle |
-| `Vente` | `ventes` | Ventes issues des récoltes (facturation, mode de paiement) |
-
-Règles métier structurantes :
-- au plus **un cycle en cours par bassin** — garanti en base par un index unique partiel (validation Form Request à venir) ;
-- conservation de l'**historique des prix** (`distribution_aliments`, `ventes`) ;
-- prélèvements et traitements rattachés au **bassin**, avec lien facultatif au cycle.
-
-## Pile technique
-
-| Élément | Choix |
-|---|---|
-| Frontend cible | Angular |
-| Backend/API | Laravel 13.38 (PHP 8.5) |
-| Authentification actuelle | Laravel Breeze 2.4 (Blade + Tailwind), à adapter pour l'API |
-| Services ML et crypto | Python (à créer) |
-| Base de données actuelle | SQLite (`database/database.sqlite`) |
-| Tests backend actuels | PHPUnit 12 (`php artisan test`) |
-
-## Installation
-
-Pour le lancement local sans Docker : PHP ≥ 8.3, Composer, Node.js + npm. Python sera
-nécessaire quand les services ML et crypto seront ajoutés.
+| Frontend | Angular 22 | CRUD et connexion par session |
+| Backend | Laravel 13 / PHP 8.5 | API REST et authentification Breeze |
+| Base de données | SQLite | Base configurée ; données conservées en volume Docker |
+| Conteneurs | Docker Compose | Services frontend et backend définis |
+| Services spécialisés | Python | Planifiés, pas encore implémentés |
 
 ## Démarrage avec Docker
 
-Docker Compose construit et démarre le backend Laravel et le frontend Angular.
-Au premier démarrage, le backend génère sa clé si nécessaire et exécute les migrations
-SQLite. Les données SQLite sont conservées dans le volume `laravel_data`.
+À la racine du dépôt :
 
 ```bash
 docker compose up --build
 ```
 
-Ouvrir `http://localhost:8081` et se connecter avec le compte de démonstration
-`test@example.com` / `password`. Pour arrêter les conteneurs : `docker compose down`.
-Pour supprimer aussi les données persistées : `docker compose down -v`.
+L'application est exposée sur `http://localhost:8081`. Le conteneur backend prépare la clé
+Laravel si elle est absente et exécute les migrations au démarrage. Le seeder n'est pas exécuté
+automatiquement, puis exécute le seeder à chaque démarrage. Le seul compte créé par
+`DatabaseSeeder` est `test@example.com` avec le mot de passe `password`. À réserver à un
+environnement local de démonstration. Pour arrêter les services :
 
 ```bash
-git clone <dépôt> rizipisculture
-cd rizipisculture
+docker compose down
+```
+
+Pour supprimer aussi le volume SQLite :
+
+```bash
+docker compose down -v
+```
+
+## Développement local
+
+Prérequis : PHP 8.3 ou plus récent, Composer, Node.js et npm. Depuis la racine :
+
+```bash
 composer install
 cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
-php artisan migrate
-npm install
-npm run build
+php artisan migrate --seed
 ```
 
-## Lancement
+Lancer Laravel :
 
 ```bash
-php artisan dev     # ou : php artisan serve
+php artisan serve
 ```
 
-Compte de démonstration créé par le seeder (`php artisan db:seed`) :
+Dans un autre terminal, installer et lancer Angular :
 
-| Email | Mot de passe |
-|---|---|
-| `test@example.com` | `password` |
+```bash
+cd frontend
+npm install
+npm start
+```
 
-## Tests
+La configuration de proxy/domaine doit permettre à Angular d'appeler Laravel sur la même
+origine ou via une URL configurée ; le déploiement Docker utilise Nginx comme reverse proxy.
+
+## API
+
+Les routes métier sont sous `/api` et requièrent une session authentifiée. Les routes utilisent
+les middlewares Laravel `web` et `auth`, pas Sanctum. La connexion Angular récupère le cookie
+XSRF avant le POST de connexion.
+
+Ressources CRUD : `exploitations`, `bassins`, `especes`, `cycles-elevage`, `aliments`,
+`distributions-aliment`, `mortalites`, `prelevements-eau`, `traitements`, `recoltes`, `ventes`.
+
+Routes métier complémentaires :
+
+- `GET /api/cycles-elevage/{cycle}/consommation`
+- `POST /api/cycles-elevage/{cycle}/fermer`
+
+## Tests et compilation
+
+Depuis la racine :
 
 ```bash
 php artisan test
 ```
 
-37 tests verts (authentification, profil, modèles et relations, cascades).
+Pour compiler le frontend :
 
-## Structure du projet
-
-```
-app/Models/                 12 modèles Eloquent (relations, casts)
-app/Http/Controllers/       Auth Breeze + Profile (CRUD métier à venir)
-database/migrations/        Schéma complet (11 tables métier)
-database/factories/         Factories de tous les modèles métier
-tests/Feature/              Tests fonctionnels (auth, modèles, relations)
-MCD_MLD.md                  Modèle conceptuel et logique de données
-modele_impl.md              Spécification des modèles Eloquent
-todo.md                     Suivi des sprints
+```bash
+cd frontend
+npm run build
 ```
 
-## Feuille de route
+Résultat de la vérification du 16/12/2026 : 51 tests réussis et build Angular réussi.
 
-Prochaines étapes (voir [`../BACKLOG.md`](../BACKLOG.md)) :
-1. Mettre en place l'architecture cible : frontend Angular, API Laravel et services Python ;
-2. CRUD Exploitations / Bassins avec Form Requests et Policies d'isolation (interface Angular) ;
-3. Gestion des espèces et des cycles d'élevage (règle « un seul cycle en cours par bassin ») ;
-4. Alimentation : distributions avec transaction, décrément de stock et refus du stock négatif ;
-5. Module eau : alertes sur seuils critiques (O₂ < 3 mg/L), historique graphique ;
-6. Récoltes, ventes, indicateurs de rentabilité et dashboard.
+## Documentation du modèle
+
+- [`MCD_MLD.md`](MCD_MLD.md) — modèle conceptuel et logique des données.
+- [`modele_impl.md`](modele_impl.md) — spécification des modèles Eloquent.
+- [`todo.md`](todo.md) — tâches et état vérifié du dépôt.
+- [`../BACKLOG.md`](../BACKLOG.md) — backlog produit et priorités.
