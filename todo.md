@@ -26,8 +26,9 @@
   dépendances PHP/JS, `.env`, SQLite, migrations et seed ; Docker suit le même cycle au démarrage.
 - [x] Configurer le proxy Angular local vers Laravel pour que session, API et XSRF fonctionnent
   sur `localhost:4200` sans configuration manuelle.
-- [ ] Ajouter une configuration d'environnement et de production vérifiée (clé, debug, URL,
-  stockage, permissions, persistance SQLite).
+- [x] Ajouter une configuration de production : `APP_KEY` et `APP_URL` requis, debug désactivé,
+  cookie de session HTTPS, SQLite/fichiers persistants, permissions restreintes et aucun seeder
+  de démonstration en production.
 - [ ] Ajouter les services Python annoncés dans l'architecture cible — aucun service Python
   n'est présent actuellement.
 
@@ -139,3 +140,6 @@
   métier concernées ; les enregistrements gardent leurs références initiales.
 - Installation/lancement : commande `composer setup` validée structurellement, build Angular
   et démarrage du serveur Angular avec le proxy configuré vérifiés.
+- Production Docker : configuration Compose locale et overlay production validés ; le fichier
+  production refuse les valeurs manquantes, l'entrypoint passe `sh -n`, et le contexte Docker
+  exclut les fichiers `.env` privés.

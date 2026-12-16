@@ -1,5 +1,7 @@
 .git
 .env
+.env.*
+!.env.example
 .phpunit.result.cache
 vendor
 node_modules

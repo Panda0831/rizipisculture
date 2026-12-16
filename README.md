@@ -55,6 +55,35 @@ Pour supprimer aussi le volume SQLite :
 docker compose down -v
 ```
 
+Le port Docker est lié à `127.0.0.1` : pour un accès depuis le réseau, place un reverse proxy
+TLS sur l'hôte. La base SQLite, les fichiers d'application et la clé Docker locale sont dans le
+volume `laravel_data`. `docker compose down` conserve ce volume ; `down -v` le supprime.
+
+### Configuration de production
+
+La configuration de production exige une clé et une URL publique HTTPS. Elle désactive le debug,
+active les cookies de session sécurisés, ne crée pas le compte de démo et ne copie aucun fichier
+`.env` dans l'image Docker. Préparer un fichier local ignoré par Git et par le contexte de build :
+
+```bash
+cp .env.production.example .env.production
+php artisan key:generate --show
+chmod 600 .env.production
+```
+
+Reporter la clé générée comme `APP_KEY` et l'adresse publique comme `APP_URL` dans
+`.env.production`. Puis vérifier la configuration et lancer la stack derrière un reverse proxy
+TLS qui relaie vers `127.0.0.1:8081` :
+
+```bash
+docker compose --env-file .env.production -f compose.yaml -f compose.production.yaml config --quiet
+docker compose --env-file .env.production -f compose.yaml -f compose.production.yaml up --build -d
+```
+
+La base et les fichiers restent persistants dans le volume Docker nommé. Cette configuration
+SQLite vise une instance unique ; les sauvegardes du volume doivent être organisées séparément.
+Le conteneur refuse de démarrer en production sans `APP_KEY`, et n'exécute pas le seeder de démo.
+
 ## Développement local
 
 Prérequis : PHP 8.3 ou plus récent, Composer, Node.js 24 et npm. Depuis la racine du dépôt,

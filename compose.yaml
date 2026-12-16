@@ -7,6 +7,7 @@ services:
       APP_ENV: local
       APP_DEBUG: "true"
       APP_URL: http://localhost:8081
+      APP_KEY: ${APP_KEY:-}
       DB_CONNECTION: sqlite
       DB_DATABASE: /var/www/html/storage/app/database.sqlite
       LOG_CHANNEL: stderr
@@ -21,7 +22,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     restart: unless-stopped
 
 volumes:
