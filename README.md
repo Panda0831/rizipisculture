@@ -19,9 +19,8 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   les Policies Laravel et rôles restent à créer.
 - Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
   calculés des distributions/ventes sont implémentés.
-- Dernière vérification avant l'ajout des Form Requests : 56 tests PHPUnit réussis
-  (381 assertions), build Angular réussi et 57 routes API déclarées. La suite n'a pas été
-  relancée depuis ce refactoring.
+- La suite et le build ont été vérifiés après l'ajout des Form Requests et des règles de cycle ;
+  les détails des dernières exécutions sont dans [`todo.md`](todo.md).
 
 ## Architecture
 
@@ -43,8 +42,10 @@ docker compose up --build
 
 L'application est exposée sur `http://localhost:8081`. Le conteneur backend prépare la clé
 Laravel si elle est absente, puis exécute les migrations et le seeder à chaque démarrage. Le
-seeder est idempotent : il crée le compte `test@example.com` avec le mot de passe `password`
-sans le dupliquer. Ce compte est réservé à un environnement local de démonstration. Pour arrêter
+seeder est idempotent : il crée le compte `test@example.com` avec le mot de passe `password`, une
+exploitation, un bassin, une espèce, un aliment et un cycle actif de démonstration sans les
+dupliquer. Ce compte et ces données sont réservés à un environnement local ; aucun seeder de
+démonstration ne s'exécute en production. Pour arrêter
 les services :
 
 ```bash
@@ -144,7 +145,7 @@ cd frontend
 npm run build
 ```
 
-Dernière exécution avant ce refactoring (16/12/2026) : 56 tests réussis et build Angular réussi.
+Les dernières exécutions sont consignées dans [`todo.md`](todo.md).
 
 ## Documentation du modèle
 

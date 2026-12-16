@@ -83,7 +83,7 @@ class CycleElevageController extends ApiResourceController
 
             $locked->update([
                 'date_fin' => $data['date_fin'],
-                'effectif_actuel' => $data['effectif_actuel'],
+                'effectif_actuel' => $locked->effectif_actuel ?? $locked->effectif_depart,
                 'statut' => 'termine',
             ]);
 
@@ -95,16 +95,17 @@ class CycleElevageController extends ApiResourceController
 
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
     {
-        if ($record === null || ($data['statut'] ?? null) === 'en_cours') {
-            $activeCycleExists = CycleElevage::query()
-                ->where('bassin_id', $data['bassin_id'])
-                ->where('statut', 'en_cours')
-                ->when($record, fn (Builder $query) => $query->where('id', '!=', $record->getKey()))
-                ->exists();
+        if ($record !== null) {
+            return;
+        }
 
-            if ($activeCycleExists) {
-                $this->invalid('bassin_id', 'Ce bassin possède déjà un cycle d’élevage en cours.');
-            }
+        $activeCycleExists = CycleElevage::query()
+            ->where('bassin_id', $data['bassin_id'])
+            ->where('statut', 'en_cours')
+            ->exists();
+
+        if ($activeCycleExists) {
+            $this->invalid('bassin_id', 'Ce bassin possède déjà un cycle d’élevage en cours.');
         }
     }
 
@@ -112,7 +113,7 @@ class CycleElevageController extends ApiResourceController
     {
         $data['statut'] = 'en_cours';
         $data['date_fin'] = null;
-        $data['effectif_actuel'] ??= $data['effectif_depart'];
+        $data['effectif_actuel'] = $data['effectif_depart'];
 
         return $data;
     }

@@ -13,9 +13,10 @@
 - Contrôle d'accès aux données appliqué par les contrôleurs API ; les tests couvrent lecture,
   création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
-- Docker Compose décrit deux conteneurs, backend et frontend.
-- Dernière vérification avant ce refactoring : 56 tests PHPUnit réussis (381 assertions), build
-  Angular réussi et 57 routes API déclarées. La suite complète n'a pas été relancée depuis.
+- Docker Compose décrit deux conteneurs, backend et frontend ; le build complet de la stack reste
+  à vérifier.
+- Dernière vérification : 60 tests PHPUnit réussis (416 assertions), build Angular réussi et
+  57 routes API déclarées.
 
 ## Socle et lancement
 
@@ -69,7 +70,9 @@
 - [x] Un seul cycle actif par bassin, contrôlé en validation et par index unique partiel.
 - [x] Calcul de l'effectif courant après déclaration de mortalité et récolte.
 - [x] Historique/filtrage des cycles par bassin et exploitation.
-- [ ] Vérifier et consolider les règles métier de dates, fermeture et statut des cycles.
+- [x] Consolider le cycle de vie : début et fin au plus tard aujourd'hui, paramètres
+  initiaux immuables après ouverture, statut géré par le serveur et effectif recalculé/préservé
+  à la fermeture. Couverture API et compilation Angular vérifiées.
 - [ ] Ajouter la gestion des rôles Administrateur / Responsable / Agent si le cahier des charges
   exige plusieurs rôles.
 
@@ -111,8 +114,8 @@
 ## Données de démo et livrables
 
 - [x] Factories de tous les modèles métier.
-- [ ] Créer un seeder reproductible avec des données de démonstration cohérentes ; actuellement
-  `DatabaseSeeder` crée seulement `test@example.com` / `password`.
+- [x] Créer un seeder reproductible : compte de démo, exploitation, bassin, espèce, aliment et
+  cycle actif ; les relances n'ajoutent pas de doublons et la production ignore ces données.
 - [x] Mettre à jour le README avec les commandes vérifiées, le démarrage Docker, les migrations,
   le seeding, les tests et les comptes de démonstration.
 - [x] MCD / MLD et spécification des modèles présents.
@@ -121,15 +124,16 @@
 
 ## Ordre conseillé
 
-1. Introduire Form Requests et Policies selon les exigences du projet.
-2. Ajouter les alertes qualité de l'eau et leurs tests.
-3. Ajouter le calcul de rentabilité par cycle et les indicateurs de pilotage.
-4. Créer des données de démo, puis préparer le rapport.
+1. Vérifier un démarrage Docker complet sur une base vierge, puis le parcours de connexion.
+2. Compléter la pagination et les filtres métier pour les listes.
+3. Ajouter les alertes de qualité de l'eau et leurs tests.
+4. Définir les rôles/Policies uniquement si le cahier des charges les impose.
+5. Ajouter rentabilité et indicateurs après clarification des règles métier.
 
 ## Notes de vérification
 
-- Dernière exécution pré-refactoring de `php artisan test` : 56 tests réussis, 381 assertions.
-- `npm run build` dans `frontend/` : compilation réussie.
+- Dernière exécution de `php artisan test --compact` : 60 tests réussis, 416 assertions.
+- `npm run build` dans `frontend/` : compilation réussie après les règles de cycle.
 - `php artisan route:list --path=api` : 57 routes déclarées.
 - Le build Docker complet n'a pas été lancé pendant cette vérification.
 - Revue d'accès : tests ajoutés pour espèces partagées/privées, aliments communs et étrangers,
@@ -140,8 +144,10 @@
   métier concernées ; les enregistrements gardent leurs références initiales.
 - Installation/lancement : commande `composer setup` validée structurellement, build Angular
   et démarrage du serveur Angular avec le proxy configuré vérifiés.
-- Validation API : règles déplacées dans les Form Requests métier ; syntaxe PHP et formatage
-  contrôlés. La suite de tests n'a pas été relancée après ce refactoring.
+- Cycle d'élevage : tests couvrent dates futures, immutabilité des données initiales, statut
+  serveur et fermeture qui préserve l'effectif calculé.
+- Données de démonstration : relance du seeder testée deux fois sans duplication ; Pint et suite
+  PHP réussis.
 - Production Docker : configuration Compose locale et overlay production validés ; le fichier
   production refuse les valeurs manquantes, l'entrypoint passe `sh -n`, et le contexte Docker
   exclut les fichiers `.env` privés.
