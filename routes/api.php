@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ExploitationController;
 use App\Http\Controllers\Api\MortaliteController;
 use App\Http\Controllers\Api\MouvementStockController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PilotageBassinsController;
 use App\Http\Controllers\Api\PrelevementEauController;
 use App\Http\Controllers\Api\RecolteController;
 use App\Http\Controllers\Api\TraitementController;
@@ -28,6 +29,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     Route::post('users', [UserManagementController::class, 'store']);
     Route::patch('users/{managedUser}', [UserManagementController::class, 'update']);
     Route::get('dashboard', DashboardController::class);
+    Route::get('pilotage-bassins', PilotageBassinsController::class);
     Route::get('carnet-sanitaire', [CarnetSanitaireController::class, 'index']);
     Route::get('mouvements-stock', [MouvementStockController::class, 'index']);
     Route::get('notifications', [NotificationController::class, 'index']);

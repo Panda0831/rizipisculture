@@ -7,12 +7,18 @@ import { ResourceDetailComponent, ResourceFormComponent, ResourceListComponent }
 import { DashboardComponent } from './pages/dashboard.component';
 import { CarnetSanitaireComponent } from './pages/carnet-sanitaire.component';
 import { MouvementsStockComponent } from './pages/mouvements-stock.component';
+import { PilotageBassinsComponent } from './pages/pilotage-bassins.component';
+import { RapportExecutifComponent } from './pages/rapport-executif.component';
+import { SimulateurComponent } from './pages/simulateur.component';
 import { UserManagementComponent } from './pages/user-management.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'connexion', component: LoginComponent },
   { path: 'dashboard', component: DashboardComponent },
+  { path: 'pilotage-bassins', component: PilotageBassinsComponent },
+  { path: 'simulateur', component: SimulateurComponent },
+  { path: 'rapport-executif', component: RapportExecutifComponent },
   { path: 'admin/utilisateurs', component: UserManagementComponent },
   { path: 'carnet-sanitaire', component: CarnetSanitaireComponent },
   { path: 'mouvements-stock', component: MouvementsStockComponent },

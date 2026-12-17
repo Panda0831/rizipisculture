@@ -1174,3 +1174,429 @@ td small {
   padding-top: 16px;
   border-top: 1px solid var(--border-stone);
 }
+
+/* Jumeau Numérique des Bassins */
+.twin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  margin-bottom: 24px;
+}
+
+.twin-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+
+.twin-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.twin-kpis span {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+}
+
+.twin-kpis strong {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--forest-900);
+}
+
+.twin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.twin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 22px;
+}
+
+.twin-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.twin-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.twin-card.is-critical {
+  border-color: var(--coral-600, #dc2626);
+}
+
+.twin-water-banner {
+  position: relative;
+  min-height: 92px;
+  background: linear-gradient(135deg, var(--forest-900) 0%, var(--lagoon-700, #0f766e) 100%);
+  color: #fff;
+  overflow: hidden;
+}
+
+.twin-water-banner.is-critical {
+  background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+}
+
+.twin-waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.twin-waves .wave-back {
+  fill: rgba(255, 255, 255, 0.08);
+  animation: twinWaveDrift 7s ease-in-out infinite alternate;
+}
+
+.twin-waves .wave-front {
+  fill: rgba(255, 255, 255, 0.14);
+  animation: twinWaveDrift 5s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes twinWaveDrift {
+  from { transform: translateX(-8px); }
+  to { transform: translateX(8px); }
+}
+
+.twin-pulse {
+  animation: twinPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes twinPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+
+.twin-banner-overlay {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.twin-farm {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.8);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.twin-banner-overlay h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: #fff;
+}
+
+.twin-body {
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.twin-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.oxygen-gauge {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+}
+
+.oxygen-gauge svg {
+  width: 84px;
+  height: 84px;
+  transform: rotate(-90deg);
+}
+
+.gauge-bg {
+  fill: none;
+  stroke: var(--ivory-100);
+  stroke-width: 8;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: var(--lagoon-600);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease;
+}
+
+.gauge-fill.is-critical {
+  stroke: var(--coral-600, #dc2626);
+}
+
+.gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.gauge-center strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--forest-900);
+  line-height: 1;
+}
+
+.gauge-center small {
+  font-size: 0.65rem;
+  color: var(--ink-500);
+  margin-top: 2px;
+}
+
+.telemetry-metrics {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.telemetry-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.telemetry-metrics span {
+  font-size: 0.74rem;
+  color: var(--ink-500);
+}
+
+.telemetry-metrics strong {
+  font-size: 0.92rem;
+  color: var(--ink-900);
+}
+
+.twin-sparkline {
+  padding: 10px 12px;
+  background: var(--ivory-50);
+  border: 1px solid var(--border-stone);
+  border-radius: var(--radius-sm);
+}
+
+.sparkline-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--ink-500);
+  margin-bottom: 6px;
+}
+
+.twin-sparkline svg {
+  width: 100%;
+  height: 44px;
+  display: block;
+}
+
+.twin-cycle-box {
+  padding: 12px 14px;
+  background: var(--ivory-50);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 8px;
+}
+
+.twin-cycle-box.is-idle {
+  color: var(--ink-500);
+  font-size: 0.85rem;
+}
+
+.twin-cycle-head,
+.twin-cycle-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.twin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.twin-actions .button {
+  flex: 1;
+  text-align: center;
+  justify-content: center;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+
+/* Simulateur What-If */
+.sim-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.sim-controls {
+  display: grid;
+  gap: 20px;
+}
+
+.sim-slider {
+  display: grid;
+  gap: 8px;
+}
+
+.sim-slider-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+  color: var(--ink-700);
+}
+
+.sim-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--lagoon-600);
+  cursor: pointer;
+}
+
+.sim-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.sim-kpi {
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--ivory-50);
+  border: 1px solid var(--border-stone);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sim-kpi span {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+}
+
+.sim-kpi strong {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: var(--forest-900);
+}
+
+.sim-kpi small {
+  font-size: 0.76rem;
+  color: var(--ink-500);
+}
+
+.sim-kpi.is-positive {
+  background: #eaf4ef;
+  border-color: #a7d7bc;
+}
+
+.sim-kpi.is-negative {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.sim-chart {
+  margin-top: 22px;
+}
+
+.sim-chart h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  color: var(--forest-900);
+}
+
+.sim-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.bar-cost-proj {
+  fill: #b45309;
+}
+
+.bar-revenue-proj {
+  fill: var(--forest-900);
+}
+
+/* Rapport Exécutif */
+.exec-cover {
+  padding: 24px 28px;
+  border-top: 4px solid var(--forest-900);
+  margin-bottom: 22px;
+}
+
+.exec-cover-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.exec-cover-head h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.exec-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+.exec-kpi-strip > div {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--ivory-50);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exec-kpi-strip span {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+}
+
+.exec-kpi-strip strong {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--forest-900);
+}
+
+@media (max-width: 960px) {
+  .sim-layout {
+    grid-template-columns: 1fr;
+  }
+}

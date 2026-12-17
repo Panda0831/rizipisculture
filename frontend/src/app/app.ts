@@ -64,6 +64,12 @@ export class App {
     this.isLoginRoute = path.startsWith('/connexion');
     if (path.startsWith('/dashboard') || path === '/') {
       this.currentSection = 'Tableau de bord';
+    } else if (path.startsWith('/pilotage-bassins')) {
+      this.currentSection = 'Jumeau numérique des bassins';
+    } else if (path.startsWith('/simulateur')) {
+      this.currentSection = 'Simulateur What-If';
+    } else if (path.startsWith('/rapport-executif')) {
+      this.currentSection = 'Rapport exécutif';
     } else if (path.startsWith('/exploitations')) {
       this.currentSection = 'Exploitations';
     } else if (path.startsWith('/carnet-sanitaire')) {
