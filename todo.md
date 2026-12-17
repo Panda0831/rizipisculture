@@ -13,10 +13,9 @@
 - Contrôle d'accès aux données appliqué par les contrôleurs API ; les tests couvrent lecture,
   création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
-- Docker Compose décrit deux conteneurs, backend et frontend ; l'utilisateur indique avoir déjà
-  vérifié son démarrage.
-- Dernière suite PHPUnit exécutée : 67 tests réussis (482 assertions), avec couverture du stock,
-  de la marge, du dashboard, du carnet sanitaire, de la recherche et des alertes d'eau.
+- Docker Compose décrit le backend, le frontend et le worker de notifications.
+- Dernière suite PHPUnit exécutée : 73 tests réussis, avec couverture du stock, de la marge,
+  du dashboard, du carnet sanitaire, de la recherche et des alertes d'eau.
 
 ## Socle et lancement
 
@@ -122,7 +121,9 @@
   actifs, stocks sous le seuil et total des ventes payées.
 - [x] Ajouter l'export CSV chronologique d'un cycle et l'impression de sa fiche/rapport en PDF
   depuis le navigateur ; l'historique graphique de l'eau est disponible par bassin.
-- [ ] Ajouter notifications, rappels et traitements en file d'attente.
+- [x] Mettre en file d'attente les notifications des relevés d'oxygène critiques, les conserver
+  dans l'inbox privée du propriétaire et permettre de les marquer comme lues. Le worker réessaie
+  jusqu'à trois fois ; les rappels planifiés et l'envoi email/SMS ne sont pas configurés.
 - [x] Mettre en cache une minute les statistiques du tableau de bord par utilisateur et
   invalider ce cache après les mutations API des ressources qui alimentent les indicateurs.
 
@@ -147,11 +148,10 @@
 
 ## Notes de vérification
 
-- Dernière exécution de `php artisan test --compact` : 72 tests réussis, 511 assertions.
+- Dernière exécution de `php artisan test --compact` : 73 tests réussis, 521 assertions.
 - `npm run build` dans `frontend/` : compilation réussie après les ajouts recherche, alertes,
   graphique, carnet et tableau de bord.
-- `php artisan route:list --path=api` : 64 routes déclarées après ajout du FCR.
-- Le build Docker complet n'a pas été lancé pendant cette vérification.
+- `php artisan route:list --path=api` : 66 routes déclarées après ajout des notifications.
 - Revue d'accès : tests ajoutés pour espèces partagées/privées, aliments communs et étrangers,
   références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.
 - Isolation lecture/modification/suppression : tests couvrent désormais les onze ressources ;
@@ -174,3 +174,5 @@
   utilisateur, durée de vie d'une minute.
 - Qualité PHP : Pint passe après les dernières modifications.
 - Documentation : rapport technique et scénario de démonstration ajoutés.
+- Notifications : test avec connexion de queue `database`, traitement d'un job, lecture privée,
+  statut lu et refus d'accès inter-utilisateurs.

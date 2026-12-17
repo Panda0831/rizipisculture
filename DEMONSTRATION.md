@@ -46,8 +46,9 @@ Ce parcours montre l’isolation des données, les règles de cycle, l’atomici
 2. Afficher l’alerte sur ce relevé et la série graphique avec le seuil critique.
 3. Ajouter un traitement et ouvrir le carnet sanitaire.
 4. Appliquer des filtres de bassin et de période, puis passer à la page suivante si nécessaire.
+5. Ajouter un prélèvement avec un oxygène inférieur à 3 mg/L, laisser le worker traiter la tâche, puis afficher la notification privée sur le tableau de bord et la marquer comme lue.
 
-À expliquer : les alertes sont visibles dans l’application ; aucun envoi de notification externe n’est configuré.
+À expliquer : la notification est mise en file d’attente et reste visible dans l’inbox de son propriétaire ; aucun envoi par courriel ou SMS n’est configuré.
 
 ## 6. FCR et portée des indicateurs
 
@@ -73,8 +74,8 @@ Depuis `frontend/` :
 npm run build
 ```
 
-Les dernières valeurs consignées sont 72 tests, 511 assertions, Pint réussi et build Angular réussi. Relancer les commandes avant une présentation importante et remplacer ces valeurs par les résultats du jour si la branche a changé.
+Les dernières valeurs consignées sont 73 tests, 521 assertions, Pint réussi et build Angular réussi. Relancer les commandes avant une présentation importante et remplacer ces valeurs par les résultats du jour si la branche a changé.
 
 ## Fin de démonstration
 
-Résumer les fonctions montrées, les protections de propriétaire, les transactions et les limites actuelles. Les rôles, notifications, services Python et volet riz restent des pistes distinctes à confirmer avec le cahier des charges.
+Résumer les fonctions montrées, les protections de propriétaire, les transactions et les limites actuelles. Les rôles, rappels planifiés, services Python et volet riz restent des pistes distinctes à confirmer avec le cahier des charges.

@@ -38,7 +38,7 @@ Les ventes sont reliées aux récoltes. Le système peut donc présenter une cha
 
 Les référentiels communs sont visibles mais protégés en écriture. Les aliments liés à une exploitation sont gérés par son propriétaire. Un journal de stock append-only conserve les entrées, sorties, restitutions et ajustements avec les quantités avant et après mouvement.
 
-Le périmètre exclut actuellement les parcelles et campagnes riz, l’allocation d’eau à ces cultures, les rôles détaillés, les notifications en file d’attente et les services spécialisés Python. Ces fonctions doivent être confirmées avec le besoin universitaire avant leur conception.
+Le périmètre exclut actuellement les parcelles et campagnes riz, l’allocation d’eau à ces cultures, les rôles détaillés, les rappels planifiés et les services spécialisés Python. Ces fonctions doivent être confirmées avec le besoin universitaire avant leur conception.
 
 \newpage
 
@@ -120,7 +120,7 @@ Les prélèvements enregistrent les paramètres disponibles pour suivre la quali
 
 Les traitements indiquent le produit, le motif, la quantité appliquée et l’éventuel arrêt de récolte. Les mesures et traitements sont rassemblés dans le carnet sanitaire paginé. Les filtres permettent de cibler le bassin ou l’exploitation, et les requêtes demeurent limitées au propriétaire.
 
-Le système expose un signalement fondé sur le seuil choisi par le projet. Il ne déclenche pas encore de notification externe ni de rappel planifié. L’utilisateur doit consulter l’application pour voir l’alerte. Une évolution vers des notifications nécessitera des règles de destinataire, un mécanisme de file d’attente et la gestion des échecs de livraison.
+Le système place une notification privée en file d’attente lorsqu’un prélèvement franchit le seuil à la baisse. Elle est stockée dans l’inbox de l’utilisateur propriétaire du bassin. Le tableau de bord affiche les alertes récentes et permet de les marquer comme lues. Le worker peut réessayer trois fois une tâche échouée ; les alertes ne sont pas encore envoyées par courriel ou SMS et aucun rappel planifié n’est défini.
 
 Les relevés ne sont pas interprétés comme un diagnostic biologique. La valeur enregistrée doit être vérifiée avec l’instrument et le protocole de mesure utilisés sur le terrain.
 
@@ -154,7 +154,7 @@ Le port de développement est 4200 pour Angular ; le backend local est servi sur
 
 Les tests de fonctionnalités Laravel utilisent SQLite et la base réinitialisée entre les tests. La suite vérifie les réponses API, l’isolation entre propriétaires, les validations, les transactions de stock, les règles de cycle, les indicateurs, les exports et les événements sanitaires. Des tests dédiés vérifient que les données d’un autre utilisateur restent inaccessibles et inchangées.
 
-Au 17 décembre 2026, la dernière exécution consignée de `php artisan test --compact` rapporte 72 tests réussis et 511 assertions. Le contrôle de style Pint passe sur les modifications PHP. Le build Angular (`npm run build` depuis `frontend/`) passe également. Le nombre de routes API déclaré est de 64.
+Au 17 décembre 2026, la dernière exécution consignée de `php artisan test --compact` rapporte 73 tests réussis et 521 assertions. Le contrôle de style Pint passe sur les modifications PHP. Le build Angular (`npm run build` depuis `frontend/`) passe également. Le nombre de routes API déclaré est de 66.
 
 Ces résultats prouvent que les scénarios automatisés présents fonctionnent dans l’environnement d’exécution du dépôt. Ils ne prouvent pas l’absence de défauts dans chaque navigateur, moteur de base de données, configuration réseau ou environnement de production. Les tests de charge, d’accessibilité et d’intégration avec du matériel réel ne sont pas inclus.
 
@@ -178,7 +178,7 @@ Avant d’exposer l’application, l’exploitant doit fournir les secrets hors 
 
 Le modèle de permissions repose aujourd’hui sur l’isolation par propriétaire et des règles explicites dans les contrôleurs et Form Requests. Une matrice de rôles administrateur, responsable et agent n’est pas disponible. Sanctum n’est pas configuré, car l’interface utilise une session sur même origine ; la nécessité d’un client API externe doit être décidée avant d’ajouter une seconde stratégie d’authentification.
 
-Le volet riz et les services Python sont des éléments d’architecture envisagés, pas du code livré. Les notifications asynchrones, les rappels, les sauvegardes automatisées et les métriques de fonctionnement restent à concevoir. Le calcul de FCR est estimatif, et la marge financière n’intègre que les ventes payées et l’aliment enregistré.
+Le volet riz et les services Python sont des éléments d’architecture envisagés, pas du code livré. Les rappels planifiés, les envois email/SMS, les sauvegardes automatisées et les métriques de fonctionnement restent à concevoir. Le calcul de FCR est estimatif, et la marge financière n’intègre que les ventes payées et l’aliment enregistré.
 
 Les prochaines étapes recommandées sont de faire valider le périmètre par les utilisateurs, d’essayer la saisie sur des données représentatives, d’évaluer les unités et conventions utilisées sur le terrain, puis d’implémenter les rôles ou fonctions complémentaires seulement si le cahier des charges les demande. Il faut aussi documenter la restauration d’une sauvegarde avant l’ouverture à des utilisateurs réels.
 

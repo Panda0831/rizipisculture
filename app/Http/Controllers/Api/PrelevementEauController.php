@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\PrelevementEauRequest;
+use App\Jobs\StoreCriticalOxygenNotification;
 use App\Models\Bassin;
 use App\Models\PrelevementEau;
 use App\Models\User;
@@ -46,5 +47,38 @@ class PrelevementEauController extends ApiResourceController
             ->exists()) {
             $this->invalid('cycle_elevage_id', 'Le cycle indiqué ne correspond pas au bassin sélectionné.');
         }
+    }
+
+    protected function afterStore(Model $record): void
+    {
+        $this->queueCriticalOxygenNotification($record);
+    }
+
+    protected function afterUpdate(Model $record, array $previous): void
+    {
+        $wasCritical = isset($previous['oxygene_mg_l']) && (float) $previous['oxygene_mg_l'] < 3;
+        if (! $wasCritical) {
+            $this->queueCriticalOxygenNotification($record);
+        }
+    }
+
+    private function queueCriticalOxygenNotification(Model $record): void
+    {
+        if (! $record instanceof PrelevementEau || $record->oxygene_mg_l === null || (float) $record->oxygene_mg_l >= 3) {
+            return;
+        }
+
+        $record->loadMissing('bassin.exploitation');
+        StoreCriticalOxygenNotification::dispatch(
+            (int) $record->bassin->exploitation->user_id,
+            [
+                'type' => 'oxygene_critique',
+                'prelevement_id' => (int) $record->id,
+                'bassin_id' => (int) $record->bassin_id,
+                'date_prelevement' => $record->date_prelevement?->toISOString(),
+                'oxygene_mg_l' => (float) $record->oxygene_mg_l,
+                'message' => 'Oxygène dissous inférieur au seuil critique de 3 mg/L.',
+            ],
+        );
     }
 }

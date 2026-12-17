@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\EspeceController;
 use App\Http\Controllers\Api\ExploitationController;
 use App\Http\Controllers\Api\MortaliteController;
 use App\Http\Controllers\Api\MouvementStockController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PrelevementEauController;
 use App\Http\Controllers\Api\RecolteController;
 use App\Http\Controllers\Api\TraitementController;
@@ -23,6 +24,8 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     Route::get('dashboard', DashboardController::class);
     Route::get('carnet-sanitaire', [CarnetSanitaireController::class, 'index']);
     Route::get('mouvements-stock', [MouvementStockController::class, 'index']);
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::get('cycles-elevage/{cycle}/consommation', [CycleElevageController::class, 'consommation']);
     Route::get('cycles-elevage/{cycle}/finance', [CycleElevageController::class, 'finance']);
     Route::get('cycles-elevage/{cycle}/tracabilite', [CycleElevageController::class, 'tracabilite']);

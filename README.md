@@ -29,6 +29,8 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
 - Le FCR apparent d'un cycle clôturé rapporte l'aliment distribué enregistré au gain de biomasse
   estimé (récoltes, mortalités pesées et biomasse restante, moins biomasse initiale). Les poids
   manquants rendent le calcul indisponible ; l'humidité de l'aliment n'est pas mesurée.
+- Les prélèvements dont l'oxygène est inférieur à 3 mg/L déclenchent une notification privée en
+  file d'attente. Le tableau de bord affiche les alertes récentes et permet de les marquer comme lues.
 - La suite et le build ont été vérifiés après l'ajout des Form Requests et des règles de cycle ;
   les détails des dernières exécutions sont dans [`todo.md`](todo.md).
 
@@ -126,6 +128,14 @@ Ouvrir `http://localhost:4200`. `npm start` utilise `frontend/proxy.conf.json` p
 cookie XSRF fonctionnent en développement. Le déploiement Docker utilise Nginx pour le même
 routage sur `http://localhost:8081`.
 
+Pour traiter les alertes en local, lancer aussi le worker dans un troisième terminal :
+
+```bash
+php artisan queue:work --queue=notifications,default --tries=3 --timeout=90
+```
+
+Docker lance ce worker dans son propre conteneur.
+
 ## API
 
 Les routes métier sont sous `/api` et requièrent une session authentifiée. Les routes utilisent
@@ -140,6 +150,8 @@ Routes métier complémentaires :
 - `GET /api/dashboard`
 - `GET /api/carnet-sanitaire`
 - `GET /api/mouvements-stock`
+- `GET /api/notifications` (notifications de l'utilisateur connecté)
+- `POST /api/notifications/{id}/read` (marquer une notification comme lue)
 - `GET /api/cycles-elevage/{cycle}/consommation`
 - `GET /api/cycles-elevage/{cycle}/finance` (ventes payées moins coût alimentaire enregistré)
 - `GET /api/cycles-elevage/{cycle}/fcr` (FCR apparent si les poids nécessaires sont renseignés)

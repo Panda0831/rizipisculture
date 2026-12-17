@@ -11,6 +11,8 @@ type DashboardSummary = {
   aliments_sous_seuil: number;
   ventes_payees: number;
 };
+type AppNotification = { id: string; read_at: string | null; data: { message: string; oxygene_mg_l?: number; bassin_id?: number } };
+type NotificationPage = { data: AppNotification[] };
 
 @Component({
   selector: 'app-dashboard',
@@ -18,6 +20,17 @@ type DashboardSummary = {
   template: `
     <section class="page-heading"><div><p class="eyebrow">VUE D’ENSEMBLE</p><h1>Tableau de bord</h1><p class="muted">Indicateurs calculés à partir des données de vos exploitations.</p></div></section>
     @if (error) { <div class="alert" role="alert">{{ error }}</div> }
+    @if (notifications.length) {
+      <section class="panel notification-panel" aria-label="Notifications">
+        <div class="panel-head"><div><p class="eyebrow">À SURVEILLER</p><h2>Alertes récentes</h2></div></div>
+        @for (notification of notifications; track notification.id) {
+          <article class="notification-row">
+            <div><strong>{{ notification.data.message }}</strong><p class="muted">Bassin #{{ notification.data.bassin_id }} · O₂ {{ notification.data.oxygene_mg_l }} mg/L</p></div>
+            @if (!notification.read_at) { <button class="button secondary" type="button" (click)="markRead(notification)">Marquer comme lue</button> }
+          </article>
+        }
+      </section>
+    }
     @if (loading) { <section class="panel empty">Chargement des indicateurs…</section> }
     @else if (summary) {
       <section class="dashboard-grid" aria-label="Indicateurs clés">
@@ -38,8 +51,12 @@ export class DashboardComponent implements OnInit {
   summary: DashboardSummary | null = null;
   loading = true;
   error = '';
+  notifications: AppNotification[] = [];
 
   ngOnInit(): void {
+    this.http.get<NotificationPage>('/api/notifications').subscribe({
+      next: page => { this.notifications = page.data; this.cdr.markForCheck(); },
+    });
     this.http.get<DashboardSummary>('/api/dashboard').subscribe({
       next: summary => { this.summary = summary; this.loading = false; this.cdr.markForCheck(); },
       error: (error: HttpErrorResponse) => {
@@ -48,6 +65,12 @@ export class DashboardComponent implements OnInit {
         else this.error = 'Impossible de charger le tableau de bord.';
         this.cdr.markForCheck();
       },
+    });
+  }
+
+  markRead(notification: AppNotification): void {
+    this.http.post<{ read_at: string }>(`/api/notifications/${notification.id}/read`, {}).subscribe({
+      next: result => { notification.read_at = result.read_at; this.cdr.markForCheck(); },
     });
   }
 }
