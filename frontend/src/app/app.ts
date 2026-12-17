@@ -12,7 +12,7 @@ import { resourceBySlug } from './core/resource-config';
   templateUrl: './app.html',
 })
 export class App {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -22,6 +22,9 @@ export class App {
 
   constructor() {
     this.updateRouteState(this.router.url);
+    if (!this.isLoginRoute) {
+      this.auth.loadMe().subscribe();
+    }
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -29,6 +32,9 @@ export class App {
       )
       .subscribe((event) => {
         this.updateRouteState(event.urlAfterRedirects);
+        if (!this.isLoginRoute && !this.auth.currentUser()) {
+          this.auth.loadMe().subscribe();
+        }
         this.menuOpen = false;
       });
   }
@@ -64,6 +70,8 @@ export class App {
       this.currentSection = 'Carnet sanitaire';
     } else if (path.startsWith('/mouvements-stock')) {
       this.currentSection = 'Mouvements de stock';
+    } else if (path.startsWith('/admin/utilisateurs')) {
+      this.currentSection = 'Gestion des comptes';
     } else if (path.startsWith('/gestion/')) {
       const slug = path.split('/')[2] ?? '';
       this.currentSection = resourceBySlug(slug)?.title ?? 'Gestion';

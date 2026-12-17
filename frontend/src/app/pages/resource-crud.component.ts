@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
+import { AuthService } from '../core/auth.service';
 import { Resource, Field, resourceBySlug } from '../core/resource-config';
 
 type Row = Record<string, any> & { id: number };
@@ -24,6 +25,7 @@ abstract class ResourcePage {
   protected readonly route = inject(ActivatedRoute);
   protected readonly router = inject(Router);
   protected readonly cdr = inject(ChangeDetectorRef);
+  protected readonly auth = inject(AuthService);
   resource: Resource | undefined;
   error = '';
 
@@ -55,7 +57,9 @@ abstract class ResourcePage {
           <h1>{{ resource.title }}</h1>
           <p class="muted">Consultez et gérez vos {{ resource.title.toLowerCase() }}.</p>
         </div>
-        <a class="button primary" [routerLink]="['/gestion', resource.slug, 'nouveau']">Ajouter</a>
+        @if (auth.canCreateResource(resource.slug)) {
+          <a class="button primary" [routerLink]="['/gestion', resource.slug, 'nouveau']">Ajouter</a>
+        }
       </section>
 
       @if (error) {
@@ -128,7 +132,9 @@ abstract class ResourcePage {
             </span>
             <h3>Aucun élément enregistré</h3>
             <p>Ajoutez votre premier élément pour commencer le suivi.</p>
-            <a class="button primary" [routerLink]="['/gestion', resource.slug, 'nouveau']">Ajouter</a>
+            @if (auth.canCreateResource(resource.slug)) {
+              <a class="button primary" [routerLink]="['/gestion', resource.slug, 'nouveau']">Ajouter</a>
+            }
           </div>
         } @else {
           <div class="table-wrap">
@@ -138,7 +144,9 @@ abstract class ResourcePage {
                   @for (key of resource.columns; track key) {
                     <th>{{ label(key) }}</th>
                   }
-                  <th>Actions</th>
+                  @if (!auth.isAgent()) {
+                    <th>Actions</th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -157,7 +165,9 @@ abstract class ResourcePage {
                         }
                       </td>
                     }
-                    <td><a class="action-link" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a></td>
+                    @if (!auth.isAgent()) {
+                      <td><a class="action-link" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a></td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -338,7 +348,9 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
     this.form = new FormGroup<Record<string, FormControl<any>>>({});
     for (const field of this.resource!.fields) {
       const validators = field.required ? [Validators.required] : [];
-      this.form.addControl(field.key, new FormControl(field.type === 'checkbox' ? false : '', validators));
+      const queryValue = !this.id ? this.route.snapshot.queryParamMap.get(field.key) : null;
+      const initialValue = field.type === 'checkbox' ? false : (queryValue ?? '');
+      this.form.addControl(field.key, new FormControl(initialValue, validators));
       if (field.source && !this.options[field.source]) {
         this.http.get<Page<Row>>(`/api/${field.source}?per_page=100${field.sourceQuery ?? ''}`).subscribe({
           next: page => { this.options[field.source!] = page.data; this.cdr.markForCheck(); },
@@ -412,12 +424,55 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
               <a class="button secondary" [href]="'/api/cycles-elevage/' + row.id + '/rapport.csv'">Exporter CSV</a>
               <button class="button secondary" type="button" (click)="printReport()">Imprimer / PDF</button>
             }
-            <a class="button secondary" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a>
-            <button class="button danger-outline" type="button" [disabled]="deleting" (click)="remove()">{{ deleting ? 'Suppression…' : 'Supprimer' }}</button>
+            @if (!auth.isAgent()) {
+              <a class="button secondary" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a>
+              <button class="button danger-outline" type="button" [disabled]="deleting" (click)="remove()">{{ deleting ? 'Suppression…' : 'Supprimer' }}</button>
+            }
           </div>
         </section>
 
         @if (resource.slug === 'cycles-elevage') {
+          <section class="panel detail-panel cycle-hero-panel">
+            <div class="cycle-hero-grid">
+              <div>
+                <span class="muted">Statut</span>
+                <div>
+                  <span class="status-pill" [class.is-active]="row['statut'] === 'en_cours'" [class.is-danger]="row['statut'] === 'annule'" [class.is-neutral]="row['statut'] === 'termine'">
+                    {{ row['statut'].replaceAll('_', ' ') }}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <span class="muted">Bassin</span>
+                <strong>{{ labels['bassin_id']?.[row['bassin_id']] ?? ('#' + row['bassin_id']) }}</strong>
+              </div>
+              <div>
+                <span class="muted">Espèce</span>
+                <strong>{{ labels['espece_id']?.[row['espece_id']] ?? ('#' + row['espece_id']) }}</strong>
+              </div>
+              <div>
+                <span class="muted">Durée</span>
+                <strong>{{ cycleDays }} jour{{ cycleDays === 1 ? '' : 's' }}</strong>
+              </div>
+              <div>
+                <span class="muted">Effectif actuel / départ</span>
+                <strong>{{ (row['effectif_actuel'] ?? row['effectif_depart']) | number }} / {{ row['effectif_depart'] | number }}</strong>
+                <div class="survival-track" aria-hidden="true"><span [style.width.%]="survivalPercent"></span></div>
+              </div>
+            </div>
+            @if (row['statut'] === 'en_cours') {
+              <div class="quick-actions-bar" aria-label="Actions rapides du cycle">
+                <a class="button primary" [routerLink]="['/gestion/distributions-aliment/nouveau']" [queryParams]="{ cycle_elevage_id: row.id }">Distribuer aliment</a>
+                <a class="button secondary" [routerLink]="['/gestion/mortalites/nouveau']" [queryParams]="{ cycle_elevage_id: row.id }">Déclarer mortalité</a>
+                @if (!auth.isAgent()) {
+                  <a class="button secondary" [routerLink]="['/gestion/depenses-cycle/nouveau']" [queryParams]="{ cycle_elevage_id: row.id }">Ajouter dépense</a>
+                }
+                <a class="button secondary" [routerLink]="['/gestion/recoltes/nouveau']" [queryParams]="{ cycle_elevage_id: row.id }">Enregistrer récolte</a>
+                <a class="button secondary" [routerLink]="['/gestion/prelevements-eau/nouveau']" [queryParams]="{ bassin_id: row['bassin_id'], cycle_elevage_id: row.id }">Relever l’eau</a>
+              </div>
+            }
+          </section>
+
           <section class="panel consumption-panel">
             <div class="panel-head">
               <div>
@@ -553,6 +608,46 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
         }
 
         @if (resource.slug === 'bassins') {
+          <section class="panel detail-panel">
+            <div class="panel-head" style="padding: 0 0 12px">
+              <div>
+                <h2>Cycle d’élevage actif</h2>
+                <p class="muted">Un seul cycle en cours est autorisé par bassin.</p>
+              </div>
+              <div class="heading-actions">
+                <a class="button secondary" [routerLink]="['/gestion/prelevements-eau/nouveau']" [queryParams]="{ bassin_id: row.id }">Relever l’eau</a>
+                @if (!activeBasinCycle && !auth.isAgent()) {
+                  <a class="button primary" [routerLink]="['/gestion/cycles-elevage/nouveau']" [queryParams]="{ bassin_id: row.id }">Ouvrir un cycle</a>
+                }
+              </div>
+            </div>
+            @if (basinCyclesBusy) {
+              <div class="empty">Chargement du cycle actif…</div>
+            } @else if (activeBasinCycle) {
+              <div class="cycle-hero-grid">
+                <div>
+                  <span class="muted">Cycle actif</span>
+                  <strong><a class="name-link" [routerLink]="['/gestion/cycles-elevage', activeBasinCycle.id]">Cycle #{{ activeBasinCycle.id }}</a></strong>
+                </div>
+                <div>
+                  <span class="muted">Début</span>
+                  <strong>{{ activeBasinCycle['date_debut'] }}</strong>
+                </div>
+                <div>
+                  <span class="muted">Effectif actuel / départ</span>
+                  <strong>{{ (activeBasinCycle['effectif_actuel'] ?? activeBasinCycle['effectif_depart']) | number }} / {{ activeBasinCycle['effectif_depart'] | number }}</strong>
+                </div>
+                <div>
+                  <a class="button primary" [routerLink]="['/gestion/cycles-elevage', activeBasinCycle.id]">Ouvrir la fiche cycle</a>
+                </div>
+              </div>
+            } @else {
+              <div class="empty">Aucun cycle actif sur ce bassin actuellement.</div>
+            }
+          </section>
+        }
+
+        @if (resource.slug === 'bassins' || resource.slug === 'cycles-elevage') {
           <section class="panel detail-panel water-history">
             <h2>Historique de l’oxygène dissous</h2>
             <p class="muted">Seuil d’alerte critique : moins de 3 mg/L.</p>
@@ -615,6 +710,26 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
   traceabilityBusy = false;
   fcr: CycleFcr | null = null;
   fcrBusy = false;
+  basinCycles: Row[] = [];
+  basinCyclesBusy = false;
+
+  get activeBasinCycle(): Row | null {
+    return this.basinCycles.find((cycle) => cycle['statut'] === 'en_cours') ?? null;
+  }
+
+  get cycleDays(): number {
+    if (!this.row?.['date_debut']) return 0;
+    const start = new Date(this.row['date_debut']).getTime();
+    const end = this.row['date_fin'] ? new Date(this.row['date_fin']).getTime() : Date.now();
+    return Math.max(0, Math.round((end - start) / 86400000));
+  }
+
+  get survivalPercent(): number {
+    const depart = Number(this.row?.['effectif_depart'] ?? 0);
+    const actuel = Number(this.row?.['effectif_actuel'] ?? depart);
+    if (depart <= 0) return 0;
+    return Math.max(0, Math.min(100, Math.round((actuel / depart) * 100)));
+  }
 
   get oxygenPoints(): { id: number; date: string; value: number; x: number; y: number }[] {
     const valid = this.waterHistory.filter((sample): sample is OxygenSample & { oxygene_mg_l: string | number } => sample.oxygene_mg_l !== null)
@@ -662,16 +777,20 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
     this.traceabilityBusy = false;
     this.fcr = null;
     this.fcrBusy = false;
+    this.basinCycles = [];
+    this.basinCyclesBusy = false;
 
     if (this.resource!.slug === 'cycles-elevage') {
       this.consumptionBusy = true;
       this.http.get<typeof this.consumption>(`/api/cycles-elevage/${id}/consommation`).subscribe({ next: summary => { this.consumption = summary; this.consumptionBusy = false; this.cdr.markForCheck(); }, error: e => { this.consumptionBusy = false; this.requestError(e, 'Impossible de charger le suivi de consommation.'); } });
-      this.financeBusy = true;
-      this.http.get<typeof this.finance>(`/api/cycles-elevage/${id}/finance`).subscribe({ next: summary => { this.finance = summary; this.financeBusy = false; this.cdr.markForCheck(); }, error: e => { this.financeBusy = false; this.requestError(e, 'Impossible de calculer la marge du cycle.'); } });
+      if (!this.auth.isAgent()) {
+        this.financeBusy = true;
+        this.http.get<typeof this.finance>(`/api/cycles-elevage/${id}/finance`).subscribe({ next: summary => { this.finance = summary; this.financeBusy = false; this.cdr.markForCheck(); }, error: e => { this.financeBusy = false; this.requestError(e, 'Impossible de calculer la marge du cycle.'); } });
+        this.traceabilityBusy = true;
+        this.http.get<CycleTraceability>(`/api/cycles-elevage/${id}/tracabilite`).subscribe({ next: value => { this.traceability = value; this.traceabilityBusy = false; this.cdr.markForCheck(); }, error: e => { this.traceabilityBusy = false; this.requestError(e, 'Impossible de charger la traçabilité du cycle.'); } });
+      }
       this.performanceBusy = true;
       this.http.get<CyclePerformance>(`/api/cycles-elevage/${id}/performance`).subscribe({ next: value => { this.performance = value; this.performanceBusy = false; this.cdr.markForCheck(); }, error: e => { this.performanceBusy = false; this.requestError(e, 'Impossible de calculer le taux de mortalité.'); } });
-      this.traceabilityBusy = true;
-      this.http.get<CycleTraceability>(`/api/cycles-elevage/${id}/tracabilite`).subscribe({ next: value => { this.traceability = value; this.traceabilityBusy = false; this.cdr.markForCheck(); }, error: e => { this.traceabilityBusy = false; this.requestError(e, 'Impossible de charger la traçabilité du cycle.'); } });
       this.fcrBusy = true;
       this.http.get<CycleFcr>(`/api/cycles-elevage/${id}/fcr`).subscribe({ next: value => { this.fcr = value; this.fcrBusy = false; this.cdr.markForCheck(); }, error: e => { this.fcrBusy = false; this.requestError(e, 'Impossible de calculer le FCR.'); } });
     }
@@ -680,6 +799,11 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
       this.http.get<Page<OxygenSample>>(`/api/prelevements-eau?bassin_id=${id}&per_page=100`).subscribe({
         next: page => { this.waterHistory = page.data; this.waterHistoryBusy = false; this.cdr.markForCheck(); },
         error: e => { this.waterHistoryBusy = false; this.requestError(e, 'Impossible de charger l’historique de l’eau.'); },
+      });
+      this.basinCyclesBusy = true;
+      this.http.get<Page<Row>>(`/api/cycles-elevage?bassin_id=${id}&per_page=10`).subscribe({
+        next: page => { this.basinCycles = page.data; this.basinCyclesBusy = false; this.cdr.markForCheck(); },
+        error: e => { this.basinCyclesBusy = false; this.requestError(e, 'Impossible de charger les cycles du bassin.'); },
       });
     }
     for (const field of this.resource!.fields.filter(f => f.source)) {
@@ -691,7 +815,18 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
       });
     }
     this.http.get<Row>(`/api/${this.resource!.endpoint}/${id}`).subscribe({
-      next: row => { this.row = row; this.busy = false; this.cdr.markForCheck(); },
+      next: row => {
+        this.row = row;
+        this.busy = false;
+        if (this.resource!.slug === 'cycles-elevage' && row['bassin_id']) {
+          this.waterHistoryBusy = true;
+          this.http.get<Page<OxygenSample>>(`/api/prelevements-eau?bassin_id=${row['bassin_id']}&per_page=100`).subscribe({
+            next: page => { this.waterHistory = page.data; this.waterHistoryBusy = false; this.cdr.markForCheck(); },
+            error: () => { this.waterHistoryBusy = false; this.cdr.markForCheck(); },
+          });
+        }
+        this.cdr.markForCheck();
+      },
       error: e => { this.busy = false; this.requestError(e, 'Impossible de charger cet élément.'); },
     });
   }

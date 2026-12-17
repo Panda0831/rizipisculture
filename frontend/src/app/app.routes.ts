@@ -7,11 +7,13 @@ import { ResourceDetailComponent, ResourceFormComponent, ResourceListComponent }
 import { DashboardComponent } from './pages/dashboard.component';
 import { CarnetSanitaireComponent } from './pages/carnet-sanitaire.component';
 import { MouvementsStockComponent } from './pages/mouvements-stock.component';
+import { UserManagementComponent } from './pages/user-management.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'connexion', component: LoginComponent },
   { path: 'dashboard', component: DashboardComponent },
+  { path: 'admin/utilisateurs', component: UserManagementComponent },
   { path: 'carnet-sanitaire', component: CarnetSanitaireComponent },
   { path: 'mouvements-stock', component: MouvementsStockComponent },
   { path: 'exploitations', component: ExploitationListComponent },

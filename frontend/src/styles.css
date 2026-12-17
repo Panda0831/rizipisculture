@@ -1035,3 +1035,142 @@ td small {
     padding: 6px 8px;
   }
 }
+
+.dashboard-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.chart-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.svg-chart-wrap {
+  padding: 12px 22px 20px;
+}
+
+.svg-chart-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--ink-600);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.legend-dot.is-revenue,
+.bar-revenue {
+  background: var(--lagoon-600);
+  fill: var(--lagoon-600);
+}
+
+.legend-dot.is-cost,
+.bar-cost {
+  background: var(--amber-500, #d97706);
+  fill: var(--amber-500, #d97706);
+}
+
+.chart-axis-label {
+  font-size: 11px;
+  fill: var(--ink-500);
+}
+
+.cost-breakdown-list {
+  padding: 14px 24px 24px;
+  display: grid;
+  gap: 14px;
+}
+
+.cost-row {
+  display: grid;
+  gap: 6px;
+}
+
+.cost-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: var(--ink-700);
+}
+
+.cost-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ivory-100);
+  overflow: hidden;
+}
+
+.cost-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--forest-700, var(--lagoon-600));
+}
+
+@media (max-width: 900px) {
+  .dashboard-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cycle-hero-panel {
+  border-top: 3px solid var(--lagoon-600);
+}
+
+.cycle-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  align-items: center;
+}
+
+.cycle-hero-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.survival-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ivory-100);
+  overflow: hidden;
+}
+
+.survival-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lagoon-600);
+}
+
+.quick-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-stone);
+}

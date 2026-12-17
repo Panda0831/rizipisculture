@@ -3,14 +3,50 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+type ActiveCycleSummary = {
+  id: number;
+  bassin_nom: string;
+  espece_nom: string;
+  effectif_depart: number;
+  effectif_actuel: number;
+  taux_mortalite_pourcent: number;
+  jours_ecoules: number;
+};
+
+type LowStockSummary = {
+  id: number;
+  nom: string;
+  stock_actuel: number;
+  stock_minimum: number;
+  unite: string;
+};
+
+type MonthlyPoint = {
+  mois: string;
+  label: string;
+  ventes_payees: number;
+  couts_enregistres: number;
+};
+
+type CostBreakdownItem = {
+  categorie: string;
+  label: string;
+  montant: number;
+};
+
 type DashboardSummary = {
   exploitations: number;
   bassins: number;
   cycles_en_cours: number;
   poissons_en_elevage: number;
   aliments_sous_seuil: number;
-  ventes_payees: number;
+  ventes_payees?: number;
+  cycles_actifs_detail?: ActiveCycleSummary[];
+  aliments_critiques?: LowStockSummary[];
+  evolution_mensuelle?: MonthlyPoint[];
+  repartition_couts?: CostBreakdownItem[];
 };
+
 type AppNotification = { id: string; read_at: string | null; data: { message: string; oxygene_mg_l?: number; bassin_id?: number } };
 type NotificationPage = { data: AppNotification[] };
 
@@ -104,16 +140,18 @@ type NotificationPage = { data: AppNotification[] };
           <small class="dashboard-card-meta">Aliments à réapprovisionner</small>
         </a>
 
-        <a class="panel dashboard-card" routerLink="/gestion/ventes">
-          <div class="dashboard-card-top">
-            <span class="dashboard-card-label">Ventes payées</span>
-            <span class="dashboard-card-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
-            </span>
-          </div>
-          <strong class="dashboard-card-value">{{ summary.ventes_payees | number:'1.0-2' }}</strong>
-          <small class="dashboard-card-meta">Total des ventes réglées</small>
-        </a>
+        @if (summary.ventes_payees !== undefined) {
+          <a class="panel dashboard-card" routerLink="/gestion/ventes">
+            <div class="dashboard-card-top">
+              <span class="dashboard-card-label">Ventes payées</span>
+              <span class="dashboard-card-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+              </span>
+            </div>
+            <strong class="dashboard-card-value">{{ summary.ventes_payees | number:'1.0-2' }}</strong>
+            <small class="dashboard-card-meta">Total des ventes réglées</small>
+          </a>
+        }
 
         <a class="panel dashboard-card" routerLink="/carnet-sanitaire">
           <div class="dashboard-card-top">
@@ -126,6 +164,149 @@ type NotificationPage = { data: AppNotification[] };
           <small class="dashboard-card-meta">Prélèvements d’eau et traitements</small>
         </a>
       </section>
+
+      @if (summary.evolution_mensuelle?.length || summary.repartition_couts !== undefined) {
+        <section class="dashboard-analytics-grid" aria-label="Analyse financière">
+          @if (summary.evolution_mensuelle?.length) {
+            <article class="panel chart-panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Revenus vs coûts enregistrés</h2>
+                  <p class="muted">Évolution mensuelle sur les 6 derniers mois</p>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="legend-dot is-revenue"></i>Ventes payées</span>
+                  <span class="legend-item"><i class="legend-dot is-cost"></i>Coûts saisis</span>
+                </div>
+              </div>
+              <div class="svg-chart-wrap">
+                <svg viewBox="0 0 560 190" role="img" aria-label="Graphique mensuel des ventes payées et des coûts enregistrés">
+                  <line x1="28" y1="24" x2="536" y2="24" class="chart-grid"></line>
+                  <line x1="28" y1="78" x2="536" y2="78" class="chart-grid"></line>
+                  <line x1="28" y1="132" x2="536" y2="132" class="chart-grid"></line>
+                  @for (bar of monthlyBars; track bar.label) {
+                    <g>
+                      <rect [attr.x]="bar.revX" [attr.y]="bar.revY" width="22" [attr.height]="bar.revH" rx="4" class="bar-revenue">
+                        <title>{{ bar.label }} · Ventes payées : {{ bar.ventes | number:'1.0-2' }}</title>
+                      </rect>
+                      <rect [attr.x]="bar.costX" [attr.y]="bar.costY" width="22" [attr.height]="bar.costH" rx="4" class="bar-cost">
+                        <title>{{ bar.label }} · Coûts saisis : {{ bar.couts | number:'1.0-2' }}</title>
+                      </rect>
+                      <text [attr.x]="bar.labelX" y="168" text-anchor="middle" class="chart-axis-label">{{ bar.label }}</text>
+                    </g>
+                  }
+                </svg>
+              </div>
+            </article>
+          }
+
+          @if (summary.repartition_couts !== undefined) {
+            <article class="panel chart-panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Répartition des coûts</h2>
+                  <p class="muted">Part des aliments et autres dépenses enregistrées</p>
+                </div>
+              </div>
+              @if (costItems.length) {
+                <div class="cost-breakdown-list">
+                  @for (item of costItems; track item.categorie) {
+                    <div class="cost-row">
+                      <div class="cost-row-head">
+                        <span>{{ item.label }}</span>
+                        <strong>{{ item.montant | number:'1.0-2' }} ({{ item.percent }} %)</strong>
+                      </div>
+                      <div class="cost-track">
+                        <span [style.width.%]="item.percent"></span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty">Aucune dépense ou distribution enregistrée pour le moment.</div>
+              }
+            </article>
+          }
+        </section>
+      }
+
+      <section class="dashboard-analytics-grid" aria-label="Suivi opérationnel">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Cycles actifs en un coup d’œil</h2>
+              <p class="muted">Suivi d’effectif et mortalité déclarée</p>
+            </div>
+            <a class="action-link" routerLink="/gestion/cycles-elevage">Tous les cycles</a>
+          </div>
+          @if (summary.cycles_actifs_detail?.length) {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bassin</th>
+                    <th>Espèce</th>
+                    <th>Jours</th>
+                    <th>Effectif</th>
+                    <th>Mortalité</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (cycle of summary.cycles_actifs_detail; track cycle.id) {
+                    <tr>
+                      <td><a class="name-link" [routerLink]="['/gestion/cycles-elevage', cycle.id]">{{ cycle.bassin_nom }}</a></td>
+                      <td>{{ cycle.espece_nom }}</td>
+                      <td>{{ cycle.jours_ecoules }} j</td>
+                      <td>{{ cycle.effectif_actuel | number }} / {{ cycle.effectif_depart | number }}</td>
+                      <td>
+                        <span class="status-pill" [class.is-danger]="cycle.taux_mortalite_pourcent >= 10" [class.is-pending]="cycle.taux_mortalite_pourcent > 0 && cycle.taux_mortalite_pourcent < 10" [class.is-active]="cycle.taux_mortalite_pourcent === 0">
+                          {{ cycle.taux_mortalite_pourcent | number:'1.0-1' }} %
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="empty">Aucun cycle actif pour le moment.</div>
+          }
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Aliments à réapprovisionner</h2>
+              <p class="muted">Stocks inférieurs ou égaux au seuil minimum</p>
+            </div>
+            <a class="action-link" routerLink="/gestion/aliments">Voir les stocks</a>
+          </div>
+          @if (summary.aliments_critiques?.length) {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Aliment</th>
+                    <th>Stock actuel</th>
+                    <th>Seuil min.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (feed of summary.aliments_critiques; track feed.id) {
+                    <tr>
+                      <td><a class="name-link" [routerLink]="['/gestion/aliments', feed.id]">{{ feed.nom }}</a></td>
+                      <td><span class="critical-alert">{{ feed.stock_actuel | number:'1.0-2' }} {{ feed.unite }}</span></td>
+                      <td>{{ feed.stock_minimum | number:'1.0-2' }} {{ feed.unite }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="empty">Tous les stocks d’aliments sont au-dessus du seuil minimum.</div>
+          }
+        </article>
+      </section>
     }
   `,
 })
@@ -137,6 +318,42 @@ export class DashboardComponent implements OnInit {
   loading = true;
   error = '';
   notifications: AppNotification[] = [];
+
+  get monthlyBars(): { label: string; ventes: number; couts: number; revX: number; revY: number; revH: number; costX: number; costY: number; costH: number; labelX: number }[] {
+    const series = this.summary?.evolution_mensuelle ?? [];
+    if (!series.length) return [];
+    const maxVal = Math.max(1, ...series.flatMap((m) => [m.ventes_payees, m.couts_enregistres]));
+    const baseY = 132;
+    const maxHeight = 104;
+    const slotWidth = 84;
+    return series.map((point, index) => {
+      const startX = 44 + index * slotWidth;
+      const revH = point.ventes_payees > 0 ? Math.max(4, Math.round((point.ventes_payees / maxVal) * maxHeight)) : 2;
+      const costH = point.couts_enregistres > 0 ? Math.max(4, Math.round((point.couts_enregistres / maxVal) * maxHeight)) : 2;
+      return {
+        label: point.label,
+        ventes: point.ventes_payees,
+        couts: point.couts_enregistres,
+        revX: startX,
+        revY: baseY - revH,
+        revH,
+        costX: startX + 26,
+        costY: baseY - costH,
+        costH,
+        labelX: startX + 24,
+      };
+    });
+  }
+
+  get costItems(): { categorie: string; label: string; montant: number; percent: number }[] {
+    const items = this.summary?.repartition_couts ?? [];
+    const total = items.reduce((sum, item) => sum + item.montant, 0);
+    if (total <= 0) return [];
+    return items.map((item) => ({
+      ...item,
+      percent: Math.round((item.montant / total) * 100),
+    }));
+  }
 
   ngOnInit(): void {
     this.http.get<NotificationPage>('/api/notifications').subscribe({

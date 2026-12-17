@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 // starts Laravel's session and validates the XSRF token so Breeze authentication
 // can protect these routes with the existing session guard.
 Route::middleware(['web', 'auth'])->group(function (): void {
+    Route::get('me', [UserManagementController::class, 'me']);
     Route::get('users', [UserManagementController::class, 'index']);
     Route::post('users', [UserManagementController::class, 'store']);
     Route::patch('users/{managedUser}', [UserManagementController::class, 'update']);

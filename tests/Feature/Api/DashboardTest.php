@@ -66,4 +66,39 @@ class DashboardTest extends TestCase
         $this->postJson('/api/exploitations', ['nom' => 'Nouvelle exploitation'])->assertCreated();
         $this->getJson('/api/dashboard')->assertJsonPath('exploitations', 1);
     }
+
+    public function test_dashboard_exposes_operational_lists_and_hides_financial_series_from_agents(): void
+    {
+        $owner = User::factory()->create();
+        $exploitation = Exploitation::factory()->for($owner)->create();
+        $bassin = Bassin::factory()->for($exploitation)->create(['nom' => 'Étang Nord']);
+        $cycle = CycleElevage::factory()->for($bassin)->create([
+            'statut' => 'en_cours',
+            'effectif_depart' => 200,
+            'effectif_actuel' => 180,
+        ]);
+        Aliment::factory()->for($exploitation)->create(['nom' => 'Granulés 3mm', 'stock_actuel' => 4, 'stock_minimum' => 20]);
+        $harvest = Recolte::factory()->forCycle($cycle)->create();
+        Vente::factory()->forRecolte($harvest)->create([
+            'statut' => 'payee',
+            'date_vente' => now()->toDateString(),
+            'montant_total' => 5000,
+        ]);
+
+        $this->actingAs($owner)->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('cycles_actifs_detail.0.bassin_nom', 'Étang Nord')
+            ->assertJsonPath('aliments_critiques.0.nom', 'Granulés 3mm')
+            ->assertJsonCount(6, 'evolution_mensuelle');
+
+        $agent = User::factory()->create(['role' => User::ROLE_AGENT, 'exploitation_id' => $exploitation->id]);
+        $agentResponse = $this->actingAs($agent)->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('cycles_actifs_detail.0.bassin_nom', 'Étang Nord')
+            ->assertJsonMissingPath('ventes_payees')
+            ->assertJsonMissingPath('evolution_mensuelle')
+            ->assertJsonMissingPath('repartition_couts');
+
+        $this->assertArrayNotHasKey('ventes_payees', $agentResponse->json());
+    }
 }

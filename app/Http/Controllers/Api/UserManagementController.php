@@ -10,6 +10,20 @@ use Illuminate\Validation\Rule;
 
 class UserManagementController
 {
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user()->load('exploitation:id,nom');
+
+        return response()->json([
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+            'exploitation_id' => $user->exploitation_id,
+            'exploitation' => $user->exploitation,
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         Gate::forUser($request->user())->authorize('viewAny', User::class);

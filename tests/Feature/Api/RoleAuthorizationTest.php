@@ -94,4 +94,22 @@ class RoleAuthorizationTest extends TestCase
         $this->getJson('/api/ventes')->assertForbidden();
         $this->postJson('/api/ventes', [])->assertForbidden();
     }
+
+    public function test_me_endpoint_returns_authenticated_user_role_and_exploitation(): void
+    {
+        $this->getJson('/api/me')->assertUnauthorized();
+
+        $farm = Exploitation::factory()->create(['nom' => 'Ferme Sud']);
+        $agent = User::factory()->create([
+            'role' => User::ROLE_AGENT,
+            'exploitation_id' => $farm->id,
+        ]);
+
+        $this->actingAs($agent)->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('id', $agent->id)
+            ->assertJsonPath('role', User::ROLE_AGENT)
+            ->assertJsonPath('exploitation_id', $farm->id)
+            ->assertJsonPath('exploitation.nom', 'Ferme Sud');
+    }
 }
