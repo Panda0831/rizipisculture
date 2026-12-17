@@ -8,7 +8,7 @@ class VenteRequest extends ApiResourceRequest
 {
     protected function resourceRules(): array
     {
-        $userId = $this->authenticatedUser()->id;
+        $exploitationIds = $this->accessibleExploitationIds();
 
         return [
             'recolte_id' => [
@@ -19,7 +19,7 @@ class VenteRequest extends ApiResourceRequest
                         ->from('cycle_elevages')
                         ->join('bassins', 'bassins.id', '=', 'cycle_elevages.bassin_id')
                         ->join('exploitations', 'exploitations.id', '=', 'bassins.exploitation_id')
-                        ->where('exploitations.user_id', $userId),
+                        ->when($exploitationIds !== null, fn ($scope) => $scope->whereIn('exploitations.id', $exploitationIds)),
                 )),
             ],
             'date_vente' => ['required', 'date', 'before_or_equal:today'],

@@ -27,7 +27,7 @@ class DistributionAlimentController extends ApiResourceController
     {
         return DistributionAliment::query()->whereHas(
             'cycleElevage.bassin.exploitation',
-            fn (Builder $query) => $query->where('user_id', $user->id),
+            fn (Builder $query) => $user->constrainExploitations($query),
         );
     }
 
@@ -54,6 +54,7 @@ class DistributionAlimentController extends ApiResourceController
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user->canManage() || $user->role === User::ROLE_AGENT, 403);
         $data = $this->validatedInput();
         $this->validateBusinessRules($data, $user);
 
@@ -66,6 +67,7 @@ class DistributionAlimentController extends ApiResourceController
     public function update(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user->canManage(), 403);
         $record = $this->findForUser($user, $id);
         $this->authorizeUpdate($user, $record);
         $data = $this->validatedInput();
@@ -79,6 +81,7 @@ class DistributionAlimentController extends ApiResourceController
     public function destroy(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user->canManage(), 403);
         $record = $this->findForUser($user, $id);
         $this->authorizeDestroy($user, $record);
 

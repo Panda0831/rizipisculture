@@ -22,7 +22,7 @@ class AlimentController extends ApiResourceController
     {
         return Aliment::query()->where(function ($query) use ($user): void {
             $query->whereNull('exploitation_id')
-                ->orWhereHas('exploitation', fn (Builder $owner) => $owner->where('user_id', $user->id));
+                ->orWhereHas('exploitation', fn (Builder $owner) => $user->constrainExploitations($owner));
         });
     }
 
@@ -30,7 +30,7 @@ class AlimentController extends ApiResourceController
     {
         if ($request->boolean('owned_by_me')) {
             $query->whereNotNull('exploitation_id')
-                ->whereHas('exploitation', fn (Builder $owner) => $owner->where('user_id', $request->user()->id));
+                ->whereHas('exploitation', fn (Builder $owner) => $request->user()->constrainExploitations($owner));
         }
 
         return $query;

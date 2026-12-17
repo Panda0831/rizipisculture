@@ -30,7 +30,7 @@ class CycleElevageController extends ApiResourceController
     {
         return CycleElevage::query()->whereHas(
             'bassin.exploitation',
-            fn (Builder $query) => $query->where('user_id', $user->id),
+            fn (Builder $query) => $user->constrainExploitations($query),
         );
     }
 
@@ -78,6 +78,7 @@ class CycleElevageController extends ApiResourceController
 
     public function finance(Request $request, int $cycle): JsonResponse
     {
+        abort_unless($request->user()->canManage(), 403);
         $record = $this->query($request->user())->findOrFail($cycle);
 
         return response()->json(app(FinanceService::class)->margeSurAliments($record));
@@ -92,6 +93,7 @@ class CycleElevageController extends ApiResourceController
 
     public function tracabilite(Request $request, int $cycle): JsonResponse
     {
+        abort_unless($request->user()->canManage(), 403);
         $record = $this->query($request->user())->with(['bassin:id,nom', 'espece:id,nom_commun'])->findOrFail($cycle);
         $harvests = $record->recoltes()
             ->with(['ventes' => fn ($query) => $query->select([
@@ -128,6 +130,7 @@ class CycleElevageController extends ApiResourceController
 
     public function rapportCsv(Request $request, int $cycle)
     {
+        abort_unless($request->user()->canManage(), 403);
         $record = $this->query($request->user())->with(['bassin:id,nom', 'espece:id,nom_commun'])->findOrFail($cycle);
         $rows = [[
             $record->date_debut->toDateString(), 'Ouverture du cycle', $record->bassin->nom, $record->espece->nom_commun,
@@ -209,6 +212,7 @@ class CycleElevageController extends ApiResourceController
 
     public function fermer(Request $request, int $cycle): JsonResponse
     {
+        abort_unless($request->user()->canManage(), 403);
         $record = $this->query($request->user())->findOrFail($cycle);
         $data = app(FermerCycleElevageRequest::class)->validated();
 

@@ -24,7 +24,7 @@ class PrelevementEauController extends ApiResourceController
     {
         return PrelevementEau::query()->whereHas(
             'bassin.exploitation',
-            fn (Builder $query) => $query->where('user_id', $user->id),
+            fn (Builder $query) => $user->constrainExploitations($query),
         );
     }
 

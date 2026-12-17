@@ -17,6 +17,6 @@ class BassinController extends ApiResourceController
 
     protected function query(User $user): Builder
     {
-        return Bassin::query()->whereHas('exploitation', fn (Builder $query) => $query->where('user_id', $user->id));
+        return Bassin::query()->whereHas('exploitation', fn (Builder $query) => $user->constrainExploitations($query));
     }
 }

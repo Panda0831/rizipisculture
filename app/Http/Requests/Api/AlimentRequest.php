@@ -11,7 +11,7 @@ class AlimentRequest extends ApiResourceRequest
         return [
             'exploitation_id' => [
                 'required', 'integer',
-                Rule::exists('exploitations', 'id')->where('user_id', $this->authenticatedUser()->id),
+                Rule::exists('exploitations', 'id')->where(fn ($query) => $this->authenticatedUser()->constrainExploitations($query)),
             ],
             'nom' => ['required', 'string', 'max:255'],
             'type' => ['nullable', 'string', 'max:100'],

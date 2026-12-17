@@ -8,17 +8,14 @@ class MortaliteRequest extends ApiResourceRequest
 {
     protected function resourceRules(): array
     {
-        $userId = $this->authenticatedUser()->id;
+        $exploitationIds = $this->accessibleExploitationIds();
 
         return [
             'cycle_elevage_id' => [
                 'required', 'integer',
                 Rule::exists('cycle_elevages', 'id')->where(fn ($query) => $query->whereIn(
-                    'bassin_id',
-                    fn ($subquery) => $subquery->select('bassins.id')
-                        ->from('bassins')
-                        ->join('exploitations', 'exploitations.id', '=', 'bassins.exploitation_id')
-                        ->where('exploitations.user_id', $userId),
+                    'bassin_id', fn ($subquery) => $subquery->select('id')->from('bassins')
+                        ->when($exploitationIds !== null, fn ($scope) => $scope->whereIn('exploitation_id', $exploitationIds)),
                 )),
             ],
             'date_deces' => ['required', 'date', 'before_or_equal:today'],

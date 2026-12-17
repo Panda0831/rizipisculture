@@ -22,7 +22,7 @@ class VenteController extends ApiResourceController
     {
         return Vente::query()->whereHas(
             'recolte.cycleElevage.bassin.exploitation',
-            fn (Builder $query) => $query->where('user_id', $user->id),
+            fn (Builder $query) => $user->constrainExploitations($query),
         );
     }
 

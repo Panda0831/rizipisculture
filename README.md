@@ -13,10 +13,10 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   utilisée par Angular est la session Laravel avec cookie XSRF.
 - Angular comporte des écrans dédiés aux exploitations et des écrans CRUD génériques pour
   les autres ressources.
-- Les contrôleurs filtrent les données par propriétaire et valident les références liées.
+- Les contrôleurs filtrent les données par propriétaire/exploitation et valident les références liées.
   Les espèces et aliments communs sont en lecture seule ; les données privées restent limitées
-  à leur propriétaire. Les Form Requests métier portent la validation des douze ressources ;
-  les Policies Laravel et rôles restent à créer.
+  à leur périmètre. Les Form Requests métier portent la validation des douze ressources ; les rôles
+  et la Policy d'administration des comptes sont appliqués côté serveur.
 - Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
   calculés des distributions/ventes sont implémentés.
 - Le tableau de bord présente des indicateurs par propriétaire ; les listes proposent une
@@ -32,7 +32,7 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   manquants rendent le calcul indisponible ; l'humidité de l'aliment n'est pas mesurée.
 - Les prélèvements dont l'oxygène est inférieur à 3 mg/L déclenchent une notification privée en
   file d'attente. Le tableau de bord affiche les alertes récentes et permet de les marquer comme lues.
-- La suite compte 78 tests et 612 assertions réussis au 17/12/2026 ; Pint et build Angular passent.
+- La suite compte 84 tests et 635 assertions réussis au 17/12/2026 ; Pint et build Angular passent.
   Les détails des vérifications sont dans [`todo.md`](todo.md).
 
 ## Architecture
@@ -161,6 +161,25 @@ Routes métier complémentaires :
 - `GET /api/cycles-elevage/{cycle}/tracabilite` (alevins, récoltes, ventes et factures)
 - `GET /api/cycles-elevage/{cycle}/rapport.csv` (rapport d'activité CSV du cycle)
 - `POST /api/cycles-elevage/{cycle}/fermer`
+
+## Rôles et comptes
+
+L'API distingue les rôles `administrateur`, `responsable` et `agent`. Un responsable gère ses
+exploitations et celles qui lui sont affectées. Un agent doit être affecté à une exploitation ; il
+peut consulter les informations opérationnelles et créer des distributions, mortalités, prélèvements
+d'eau, traitements et récoltes. Il ne peut ni modifier/supprimer ces enregistrements, ni consulter
+les ventes, dépenses ou montants de rentabilité. Les inscriptions publiques reçoivent le rôle Agent
+sans exploitation, pour éviter qu'une inscription ne donne des droits de Responsable.
+
+Promouvoir un compte existant au premier démarrage :
+
+```bash
+php artisan users:promote-admin adresse@example.com
+```
+
+L'Administrateur peut ensuite lister/créer des comptes et modifier leur rôle ou exploitation avec
+`GET/POST /api/users` et `PATCH /api/users/{id}`. Ces routes sont protégées par une Policy Laravel ;
+les droits métier sont également contrôlés côté serveur.
 
 ## Tests et compilation
 

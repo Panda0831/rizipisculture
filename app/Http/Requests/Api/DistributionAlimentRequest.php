@@ -8,7 +8,7 @@ class DistributionAlimentRequest extends ApiResourceRequest
 {
     protected function resourceRules(): array
     {
-        $userId = $this->authenticatedUser()->id;
+        $exploitationIds = $this->accessibleExploitationIds();
 
         return [
             'cycle_elevage_id' => [
@@ -18,7 +18,7 @@ class DistributionAlimentRequest extends ApiResourceRequest
                     fn ($subquery) => $subquery->select('bassins.id')
                         ->from('bassins')
                         ->join('exploitations', 'exploitations.id', '=', 'bassins.exploitation_id')
-                        ->where('exploitations.user_id', $userId),
+                        ->when($exploitationIds !== null, fn ($scope) => $scope->whereIn('exploitations.id', $exploitationIds)),
                 )),
             ],
             'aliment_id' => [
@@ -26,7 +26,8 @@ class DistributionAlimentRequest extends ApiResourceRequest
                 Rule::exists('aliments', 'id')->where(fn ($query) => $query
                     ->whereNotNull('exploitation_id')
                     ->whereIn('exploitation_id', fn ($subquery) => $subquery
-                        ->select('id')->from('exploitations')->where('user_id', $userId))),
+                        ->select('id')->from('exploitations')
+                        ->when($exploitationIds !== null, fn ($scope) => $scope->whereIn('id', $exploitationIds)))),
             ],
             'date_distribution' => ['required', 'date', 'before_or_equal:today'],
             'quantite_kg' => ['required', 'numeric', 'gt:0'],

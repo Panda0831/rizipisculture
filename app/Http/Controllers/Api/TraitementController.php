@@ -22,7 +22,7 @@ class TraitementController extends ApiResourceController
     {
         return Traitement::query()->whereHas(
             'bassin.exploitation',
-            fn (Builder $query) => $query->where('user_id', $user->id),
+            fn (Builder $query) => $user->constrainExploitations($query),
         );
     }
 

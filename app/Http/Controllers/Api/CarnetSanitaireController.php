@@ -19,18 +19,28 @@ class CarnetSanitaireController extends Controller
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
-        $userId = $request->user()->id;
+        $user = $request->user();
 
         $samples = DB::table('prelevement_eaux')
             ->join('bassins', 'bassins.id', '=', 'prelevement_eaux.bassin_id')
             ->join('exploitations', 'exploitations.id', '=', 'bassins.exploitation_id')
-            ->where('exploitations.user_id', $userId)
+            ->when(! $user->isAdmin(), fn (Builder $query) => $query->where(function (Builder $scope) use ($user): void {
+                $scope->where('exploitations.user_id', $user->id);
+                if ($user->exploitation_id !== null) {
+                    $scope->orWhere('exploitations.id', $user->exploitation_id);
+                }
+            }))
             ->selectRaw("'prelevement' as type, prelevement_eaux.id, prelevement_eaux.date_prelevement as date, bassins.id as bassin_id, bassins.nom as bassin_nom, prelevement_eaux.observations as observations, prelevement_eaux.oxygene_mg_l as oxygene_mg_l, NULL as produit, NULL as motif, NULL as avec_arret_recolte, NULL as duree_jours");
 
         $treatments = DB::table('traitements')
             ->join('bassins', 'bassins.id', '=', 'traitements.bassin_id')
             ->join('exploitations', 'exploitations.id', '=', 'bassins.exploitation_id')
-            ->where('exploitations.user_id', $userId)
+            ->when(! $user->isAdmin(), fn (Builder $query) => $query->where(function (Builder $scope) use ($user): void {
+                $scope->where('exploitations.user_id', $user->id);
+                if ($user->exploitation_id !== null) {
+                    $scope->orWhere('exploitations.id', $user->exploitation_id);
+                }
+            }))
             ->selectRaw("'traitement' as type, traitements.id, traitements.date_traitement as date, bassins.id as bassin_id, bassins.nom as bassin_nom, traitements.observations as observations, NULL as oxygene_mg_l, traitements.produit as produit, traitements.motif as motif, traitements.avec_arret_recolte as avec_arret_recolte, traitements.duree_jours as duree_jours");
 
         if (isset($filters['bassin_id'])) {

@@ -5,7 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ApiResourceRequest;
 use App\Models\CycleElevage;
+use App\Models\DepenseCycle;
+use App\Models\DistributionAliment;
+use App\Models\Mortalite;
+use App\Models\PrelevementEau;
+use App\Models\Recolte;
+use App\Models\Traitement;
 use App\Models\User;
+use App\Models\Vente;
 use App\Services\DashboardCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +38,7 @@ abstract class ApiResourceController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        abort_unless($request->user()->isAdmin() || $request->user()->role === User::ROLE_MANAGER || $this->agentCanRead(), 403);
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
         $filters = $request->validate(['search' => ['sometimes', 'nullable', 'string', 'max:100']]);
         $query = $this->filterIndexQuery($this->query($request->user()), $request);
@@ -49,6 +57,7 @@ abstract class ApiResourceController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user->canManage() || ($user->role === User::ROLE_AGENT && $this->agentCanCreate()), 403);
         $data = $this->validatedInput();
         $this->validateBusinessRules($data, $user);
         $data = $this->prepareForStore($data, $user);
@@ -68,12 +77,15 @@ abstract class ApiResourceController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
+        abort_unless($request->user()->isAdmin() || $request->user()->role === User::ROLE_MANAGER || $this->agentCanRead(), 403);
+
         return response()->json($this->findForUser($request->user(), $id));
     }
 
     public function update(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user->canManage(), 403);
         $record = $this->findForUser($user, $id);
         $this->authorizeUpdate($user, $record);
         $data = $this->validatedInput();
@@ -94,6 +106,7 @@ abstract class ApiResourceController extends Controller
     public function destroy(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
+        abort_unless($user->canManage(), 403);
         $record = $this->findForUser($user, $id);
         $this->authorizeDestroy($user, $record);
 
@@ -116,6 +129,22 @@ abstract class ApiResourceController extends Controller
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
     {
         // Override in a resource controller when cross-field validation is needed.
+    }
+
+    protected function agentCanRead(): bool
+    {
+        return ! in_array($this->modelClass, [Vente::class, DepenseCycle::class], true);
+    }
+
+    protected function agentCanCreate(): bool
+    {
+        return in_array($this->modelClass, [
+            DistributionAliment::class,
+            Mortalite::class,
+            PrelevementEau::class,
+            Traitement::class,
+            Recolte::class,
+        ], true);
     }
 
     /** @return array<string, mixed> */

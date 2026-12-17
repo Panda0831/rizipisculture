@@ -8,6 +8,7 @@ class CycleElevageRequest extends ApiResourceRequest
 {
     protected function resourceRules(): array
     {
+        $exploitationIds = $this->accessibleExploitationIds();
         $userId = $this->authenticatedUser()->id;
         $updating = $this->isMethod('PUT') || $this->isMethod('PATCH');
 
@@ -15,8 +16,8 @@ class CycleElevageRequest extends ApiResourceRequest
             'bassin_id' => $updating ? ['prohibited'] : [
                 'required', 'integer',
                 Rule::exists('bassins', 'id')->where(fn ($query) => $query->whereIn(
-                    'exploitation_id',
-                    fn ($subquery) => $subquery->select('id')->from('exploitations')->where('user_id', $userId),
+                    'exploitation_id', fn ($subquery) => $subquery->select('id')->from('exploitations')
+                        ->when($exploitationIds !== null, fn ($scope) => $scope->whereIn('id', $exploitationIds)),
                 )),
             ],
             'espece_id' => $updating ? ['prohibited'] : [

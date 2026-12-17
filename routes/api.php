@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PrelevementEauController;
 use App\Http\Controllers\Api\RecolteController;
 use App\Http\Controllers\Api\TraitementController;
+use App\Http\Controllers\Api\UserManagementController;
 use App\Http\Controllers\Api\VenteController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,9 @@ use Illuminate\Support\Facades\Route;
 // starts Laravel's session and validates the XSRF token so Breeze authentication
 // can protect these routes with the existing session guard.
 Route::middleware(['web', 'auth'])->group(function (): void {
+    Route::get('users', [UserManagementController::class, 'index']);
+    Route::post('users', [UserManagementController::class, 'store']);
+    Route::patch('users/{managedUser}', [UserManagementController::class, 'update']);
     Route::get('dashboard', DashboardController::class);
     Route::get('carnet-sanitaire', [CarnetSanitaireController::class, 'index']);
     Route::get('mouvements-stock', [MouvementStockController::class, 'index']);

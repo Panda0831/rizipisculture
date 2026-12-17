@@ -8,13 +8,14 @@ class TraitementRequest extends ApiResourceRequest
 {
     protected function resourceRules(): array
     {
-        $userId = $this->authenticatedUser()->id;
+        $exploitationIds = $this->accessibleExploitationIds();
 
         return [
             'bassin_id' => [
                 'required', 'integer',
                 Rule::exists('bassins', 'id')->where(fn ($query) => $query->whereIn(
-                    'exploitation_id', fn ($subquery) => $subquery->select('id')->from('exploitations')->where('user_id', $userId),
+                    'exploitation_id', fn ($subquery) => $subquery->select('id')->from('exploitations')
+                        ->when($exploitationIds !== null, fn ($scope) => $scope->whereIn('id', $exploitationIds)),
                 )),
             ],
             'cycle_elevage_id' => ['nullable', 'integer', 'exists:cycle_elevages,id'],

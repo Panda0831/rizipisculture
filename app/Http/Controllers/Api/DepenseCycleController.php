@@ -21,7 +21,7 @@ class DepenseCycleController extends ApiResourceController
     {
         return DepenseCycle::query()->whereHas(
             'cycleElevage.bassin.exploitation',
-            fn (Builder $query) => $query->where('user_id', $user->id),
+            fn (Builder $query) => $user->constrainExploitations($query),
         );
     }
 

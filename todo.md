@@ -7,14 +7,19 @@
 
 ## État actuel
 
+- Avancement du suivi : **60/63 tâches cochées (95,2 %)** ; les trois tâches du bloc rôles
+  sont terminées et testées. Les services Python, Sanctum pour clients externes et le volet riz
+  restent à confirmer ou à arbitrer.
 - Backend Laravel avec 14 modèles Eloquent (dont journal de stock et dépenses de cycle) et 12 ressources métier.
 - API de session protégée par le middleware `web` + `auth`, utilisée en même origine par Angular.
 - CRUD API et écrans Angular génériques pour les 12 ressources ; écrans dédiés aux exploitations.
+- Rôles Responsable / Agent / Administrateur côté serveur, administration des comptes par API,
+  affectation des agents à une exploitation et restrictions d'écriture/lecture financière testées.
 - Contrôle d'accès aux données appliqué par les contrôleurs API ; les tests couvrent lecture,
   création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
 - Docker Compose décrit le backend, le frontend et le worker de notifications.
-- Dernière suite PHPUnit exécutée : 78 tests réussis (612 assertions), avec couverture du stock, de la marge,
+- Dernière suite PHPUnit exécutée : 84 tests réussis (635 assertions), avec couverture des rôles, du stock, de la marge,
   du dashboard, du carnet sanitaire, de la recherche et des alertes d'eau.
 
 ## Socle et lancement
@@ -48,12 +53,14 @@
 - [x] Validation Laravel présente dans les contrôleurs API.
 - [x] Ajouter des Form Requests pour les douze ressources, les filtres de cycles et la fermeture
   d'un cycle ; les règles de validation de champs ne sont plus définies dans les contrôleurs API.
-- [ ] Définir des Policies / rôles côté Laravel (le répertoire `app/Policies` est vide).
+- [x] Définir les rôles et une Policy d'administration des comptes ; limiter les opérations de l'Agent
+  à la consultation autorisée et à la création d'événements techniques.
 - [x] Vérifier que modification et suppression des données d'un autre utilisateur renvoient
   404 pour les douze ressources métier.
 - [x] Tester les mises à jour qui tentent de rattacher des bassins, cycles, aliments, distributions,
   mortalités, prélèvements, traitements, récoltes ou ventes aux références d'un autre utilisateur.
-- [ ] Ajouter les tests de rôles après l'implémentation des rôles et Policies.
+- [x] Ajouter les tests de rôles après l'implémentation des rôles et Policies : comptes, affectation,
+  accès d'un Agent à son exploitation, création technique et refus des écritures/finances interdites.
 - [x] Choisir l'authentification par session Laravel pour Angular servi sur la même origine ;
   le proxy local et le reverse proxy Docker conservent session et cookie XSRF.
 - [ ] Confirmer si le cahier des charges impose Sanctum pour des clients API externes.
@@ -77,8 +84,9 @@
 - [x] Consolider le cycle de vie : début et fin au plus tard aujourd'hui, paramètres
   initiaux immuables après ouverture, statut géré par le serveur et effectif recalculé/préservé
   à la fermeture. Couverture API et compilation Angular vérifiées.
-- [ ] Ajouter la gestion des rôles Administrateur / Responsable / Agent si le cahier des charges
-  exige plusieurs rôles.
+- [x] Ajouter les rôles Administrateur / Responsable / Agent exigés par le cahier des charges ;
+  l'Administrateur gère les comptes via l'API, le Responsable gère son périmètre et l'Agent est
+  affecté à une exploitation avec des droits restreints côté serveur.
 
 ## Alimentation et stocks
 
@@ -144,17 +152,17 @@
 
 ## Ordre conseillé
 
-1. Confirmer si le cahier des charges exige les rôles Administrateur / Responsable / Agent et les Policies.
+1. Rôles Administrateur / Responsable / Agent confirmés par le cahier des charges et implémentés côté API.
 2. Confirmer si un client API externe doit être pris en charge par Sanctum.
 3. Faire arbitrer le volet riz avec l'enseignant avant de concevoir son modèle de données.
 4. Compléter les indicateurs zootechniques seulement après validation de leurs définitions métier.
 
 ## Notes de vérification
 
-- Dernière exécution de `php artisan test --compact` : 78 tests réussis, 612 assertions.
+- Dernière exécution de `php artisan test --compact` : 84 tests réussis, 635 assertions.
 - `npm run build` dans `frontend/` : compilation réussie après les ajouts recherche, alertes,
   graphique, carnet et tableau de bord.
-- `php artisan route:list --path=api` : 72 routes déclarées après ajout des dépenses et indicateurs.
+- `php artisan route:list --path=api` : 75 routes déclarées après ajout de l'administration des comptes.
 - Revue d'accès : tests ajoutés pour espèces partagées/privées, aliments communs et étrangers,
   références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.
 - Isolation lecture/modification/suppression : tests couvrent désormais les douze ressources ;

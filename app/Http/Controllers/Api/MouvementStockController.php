@@ -17,7 +17,9 @@ class MouvementStockController extends Controller
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
-        $query = MouvementStock::query()->where('user_id', $request->user()->id);
+        $user = $request->user();
+        abort_unless($user->canManage(), 403);
+        $query = MouvementStock::query()->where('user_id', $user->id);
 
         if (isset($filters['type'])) {
             $query->where('type', $filters['type']);

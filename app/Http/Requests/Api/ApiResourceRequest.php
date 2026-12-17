@@ -38,4 +38,10 @@ abstract class ApiResourceRequest extends FormRequest
 
         return $user;
     }
+
+    /** @return list<int>|null Null means unrestricted (administrator). */
+    protected function accessibleExploitationIds(): ?array
+    {
+        return $this->authenticatedUser()->accessibleExploitationIds();
+    }
 }
