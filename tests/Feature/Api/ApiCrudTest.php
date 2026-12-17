@@ -92,6 +92,22 @@ class ApiCrudTest extends TestCase
         $this->getJson("/api/exploitations/{$otherUserExploitation->id}")->assertNotFound();
     }
 
+    public function test_resource_search_matches_owned_records_without_exposing_other_users(): void
+    {
+        Exploitation::factory()->for($this->user)->create(['nom' => 'Lagoon Alpha']);
+        Exploitation::factory()->for($this->user)->create(['nom' => 'Inland Beta']);
+        Exploitation::factory()->create(['nom' => 'Lagoon Foreign']);
+
+        $this->getJson('/api/exploitations?search=lagoon')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.nom', 'Lagoon Alpha');
+
+        $this->getJson('/api/exploitations?search[]=lagoon')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('search');
+    }
+
     public function test_users_cannot_update_or_delete_another_users_business_records(): void
     {
         $otherUser = User::factory()->create();

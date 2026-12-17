@@ -29,6 +29,18 @@ class PrelevementEau extends Model
     /** @var string */
     protected $table = 'prelevement_eaux';
 
+    /** @var list<string> */
+    protected $appends = ['alerte_qualite_eau'];
+
+    public function getAlerteQualiteEauAttribute(): ?string
+    {
+        if ($this->oxygene_mg_l !== null && (float) $this->oxygene_mg_l < 3) {
+            return 'Oxygène critique : inférieur à 3 mg/L';
+        }
+
+        return null;
+    }
+
     /**
      * Get the basin where the sample was taken.
      */

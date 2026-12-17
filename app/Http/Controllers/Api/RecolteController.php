@@ -17,6 +17,8 @@ class RecolteController extends ApiResourceController
 
     protected string $formRequestClass = RecolteRequest::class;
 
+    protected array $searchableFields = ['date_recolte', 'type', 'observations'];
+
     protected function query(User $user): Builder
     {
         return Recolte::query()->whereHas(

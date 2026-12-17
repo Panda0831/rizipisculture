@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'effectif_depart',
     'effectif_actuel',
     'poids_moyen_depart_g',
+    'poids_moyen_fin_g',
     'densite_alevins_m2',
     'notes',
 ])]
@@ -95,6 +96,7 @@ class CycleElevage extends Model
             'effectif_depart' => 'integer',
             'effectif_actuel' => 'integer',
             'poids_moyen_depart_g' => 'decimal:2',
+            'poids_moyen_fin_g' => 'decimal:2',
             'densite_alevins_m2' => 'decimal:2',
         ];
     }

@@ -14,6 +14,8 @@ class EspeceController extends ApiResourceController
 
     protected string $formRequestClass = EspeceRequest::class;
 
+    protected array $searchableFields = ['nom_commun', 'nom_scientifique', 'nom_local', 'description'];
+
     protected function query(User $user): Builder
     {
         return Espece::query()->where(fn (Builder $query) => $query

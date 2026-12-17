@@ -6,6 +6,7 @@ use App\Http\Requests\Api\DistributionAlimentRequest;
 use App\Models\Aliment;
 use App\Models\DistributionAliment;
 use App\Models\User;
+use App\Services\DashboardCache;
 use App\Services\StockService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,8 @@ class DistributionAlimentController extends ApiResourceController
     protected string $modelClass = DistributionAliment::class;
 
     protected string $formRequestClass = DistributionAlimentRequest::class;
+
+    protected array $searchableFields = ['date_distribution', 'heure', 'observations'];
 
     protected function query(User $user): Builder
     {
@@ -48,6 +51,7 @@ class DistributionAlimentController extends ApiResourceController
         $this->validateBusinessRules($data, $user);
 
         $distribution = app(StockService::class)->createDistribution($data);
+        app(DashboardCache::class)->forget((int) $user->id);
 
         return response()->json($distribution, 201);
     }
@@ -60,6 +64,7 @@ class DistributionAlimentController extends ApiResourceController
         $data = $this->validatedInput();
         $this->validateBusinessRules(array_replace($record->getAttributes(), $data), $user, $record);
         $distribution = app(StockService::class)->updateDistribution($record, $data);
+        app(DashboardCache::class)->forget((int) $user->id);
 
         return response()->json($distribution);
     }
@@ -77,6 +82,7 @@ class DistributionAlimentController extends ApiResourceController
                 'message' => 'Cette ressource est encore utilisée et ne peut pas être supprimée.',
             ], 409);
         }
+        app(DashboardCache::class)->forget((int) $user->id);
 
         return response()->json(null, 204);
     }

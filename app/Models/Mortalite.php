@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'cycle_elevage_id',
     'date_deces',
     'nombre',
+    'poids_moyen_g',
     'cause',
     'observations',
 ])]
@@ -38,6 +39,7 @@ class Mortalite extends Model
         return [
             'date_deces' => 'date',
             'nombre' => 'integer',
+            'poids_moyen_g' => 'decimal:2',
         ];
     }
 }

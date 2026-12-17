@@ -4,10 +4,16 @@ import { ExploitationDetailComponent } from './pages/exploitation-detail.compone
 import { ExploitationFormComponent } from './pages/exploitation-form.component';
 import { ExploitationListComponent } from './pages/exploitation-list.component';
 import { ResourceDetailComponent, ResourceFormComponent, ResourceListComponent } from './pages/resource-crud.component';
+import { DashboardComponent } from './pages/dashboard.component';
+import { CarnetSanitaireComponent } from './pages/carnet-sanitaire.component';
+import { MouvementsStockComponent } from './pages/mouvements-stock.component';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'exploitations' },
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'connexion', component: LoginComponent },
+  { path: 'dashboard', component: DashboardComponent },
+  { path: 'carnet-sanitaire', component: CarnetSanitaireComponent },
+  { path: 'mouvements-stock', component: MouvementsStockComponent },
   { path: 'exploitations', component: ExploitationListComponent },
   { path: 'exploitations/nouvelle', component: ExploitationFormComponent },
   { path: 'exploitations/:id/modifier', component: ExploitationFormComponent },

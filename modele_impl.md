@@ -16,6 +16,7 @@
 | `Traitement` | `app/Models/Traitement.php` | `traitements` | Interventions sanitaires (rattachées au bassin). |
 | `Recolte` | `app/Models/Recolte.php` | `recoltes` | Récoltes sur un cycle d'élevage. |
 | `Vente` | `app/Models/Vente.php` | `ventes` | Ventes issues des récoltes. |
+| `MouvementStock` | `app/Models/MouvementStock.php` | `mouvements_stock` | Journal append-only des mouvements de stock avec soldes avant/après. |
 
 ## Détails des modèles
 
@@ -127,7 +128,7 @@ class User extends Authenticatable
 
 **Attributs (`fillable`):**
 ```php
-['bassin_id', 'espece_id', 'date_debut', 'date_fin', 'statut', 'effectif_depart', 'effectif_actuel', 'poids_moyen_depart_g', 'densite_alevins_m2', 'notes']
+['bassin_id', 'espece_id', 'date_debut', 'date_fin', 'statut', 'effectif_depart', 'effectif_actuel', 'poids_moyen_depart_g', 'poids_moyen_fin_g', 'densite_alevins_m2', 'notes']
 ```
 
 **Casts:**
@@ -138,6 +139,7 @@ class User extends Authenticatable
     'effectif_depart' => 'integer',
     'effectif_actuel' => 'integer',
     'poids_moyen_depart_g' => 'decimal:2',
+    'poids_moyen_fin_g' => 'decimal:2',
     'densite_alevins_m2' => 'decimal:2',
 ]
 ```
@@ -147,6 +149,7 @@ class User extends Authenticatable
 - `belongsTo(Espece::class)` - `espece()`
 - `hasMany(DistributionAliment::class)` - `distributionAliments()`
 - `hasMany(Mortalite::class)` - `mortalites()`
+- `poids_moyen_fin_g` est requis pour le FCR lorsqu'il reste des poissons à la fermeture.
 - `hasMany(PrelevementEau::class)` - `prelevementEaux()`
 - `hasMany(Traitement::class)` - `traitements()`
 - `hasMany(Recolte::class)` - `recoltes()`
@@ -195,12 +198,27 @@ class User extends Authenticatable
 - `belongsTo(CycleElevage::class)` - `cycleElevage()`
 - `belongsTo(Aliment::class)` - `aliment()`
 
-### Mortalite
-**Fichier:** `app/Models/Mortalite.php`
+### MouvementStock
+**Fichier:** `app/Models/MouvementStock.php`
 
 **Attributs (`fillable`):**
 ```php
-['cycle_elevage_id', 'date_deces', 'nombre', 'cause', 'observations']
+['user_id', 'aliment_id', 'aliment_nom', 'type', 'quantite_kg', 'stock_avant', 'stock_apres', 'reference_type', 'reference_id', 'description', 'created_at']
+```
+
+**Règles:**
+- Les lignes sont créées par le service de stock lors d'une entrée initiale, distribution, restitution, ajustement ou suppression d'aliment.
+- Le modèle ne possède pas de `updated_at` et l'API expose uniquement une lecture paginée.
+- `aliment_nom` est un instantané afin de garder le journal lisible après suppression de l'aliment.
+
+### Mortalite
+**Fichier:** `app/Models/Mortalite.php`
+
+- `poids_moyen_g` (nullable, grammes) sert à estimer la biomasse des mortalités pour le FCR.
+
+**Attributs (`fillable`):**
+```php
+['cycle_elevage_id', 'date_deces', 'nombre', 'poids_moyen_g', 'cause', 'observations']
 ```
 
 **Casts:**
@@ -208,6 +226,7 @@ class User extends Authenticatable
 [
     'date_deces' => 'date',
     'nombre' => 'integer',
+    'poids_moyen_g' => 'decimal:2',
 ]
 ```
 

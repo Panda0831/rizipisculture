@@ -15,6 +15,8 @@ class TraitementController extends ApiResourceController
 
     protected string $formRequestClass = TraitementRequest::class;
 
+    protected array $searchableFields = ['date_traitement', 'produit', 'motif', 'dose', 'responsable', 'observations'];
+
     protected function query(User $user): Builder
     {
         return Traitement::query()->whereHas(

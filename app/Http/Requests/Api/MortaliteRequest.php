@@ -23,6 +23,7 @@ class MortaliteRequest extends ApiResourceRequest
             ],
             'date_deces' => ['required', 'date'],
             'nombre' => ['required', 'integer', 'min:1'],
+            'poids_moyen_g' => ['nullable', 'numeric', 'min:0'],
             'cause' => ['nullable', 'string', 'max:255'],
             'observations' => ['nullable', 'string'],
         ];

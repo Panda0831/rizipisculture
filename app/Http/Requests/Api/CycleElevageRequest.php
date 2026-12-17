@@ -27,6 +27,7 @@ class CycleElevageRequest extends ApiResourceRequest
             ],
             'date_debut' => $updating ? ['prohibited'] : ['required', 'date', 'before_or_equal:today'],
             'date_fin' => ['prohibited'],
+            'poids_moyen_fin_g' => ['prohibited'],
             'statut' => ['prohibited'],
             'effectif_depart' => $updating ? ['prohibited'] : ['required', 'integer', 'min:0'],
             'effectif_actuel' => ['prohibited'],

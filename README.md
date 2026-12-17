@@ -19,6 +19,16 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   les Policies Laravel et rôles restent à créer.
 - Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
   calculés des distributions/ventes sont implémentés.
+- Le tableau de bord présente des indicateurs par propriétaire ; les listes proposent une
+  recherche paginée, et le carnet sanitaire regroupe les mesures et traitements. Les prélèvements
+  affichent une alerte lorsque l'oxygène dissous passe sous 3 mg/L.
+- Les mouvements de stock sont historisés avec la quantité et le solde avant/après ; le journal
+  est consultable dans l'application et n'expose pas de routes de modification/suppression.
+- Chaque fiche de cycle affiche une marge partielle : ventes encaissées moins dépenses alimentaires
+  enregistrées ; les coûts non saisis ne sont pas déduits.
+- Le FCR apparent d'un cycle clôturé rapporte l'aliment distribué enregistré au gain de biomasse
+  estimé (récoltes, mortalités pesées et biomasse restante, moins biomasse initiale). Les poids
+  manquants rendent le calcul indisponible ; l'humidité de l'aliment n'est pas mesurée.
 - La suite et le build ont été vérifiés après l'ajout des Form Requests et des règles de cycle ;
   les détails des dernières exécutions sont dans [`todo.md`](todo.md).
 
@@ -127,7 +137,14 @@ Ressources CRUD : `exploitations`, `bassins`, `especes`, `cycles-elevage`, `alim
 
 Routes métier complémentaires :
 
+- `GET /api/dashboard`
+- `GET /api/carnet-sanitaire`
+- `GET /api/mouvements-stock`
 - `GET /api/cycles-elevage/{cycle}/consommation`
+- `GET /api/cycles-elevage/{cycle}/finance` (ventes payées moins coût alimentaire enregistré)
+- `GET /api/cycles-elevage/{cycle}/fcr` (FCR apparent si les poids nécessaires sont renseignés)
+- `GET /api/cycles-elevage/{cycle}/tracabilite` (alevins, récoltes, ventes et factures)
+- `GET /api/cycles-elevage/{cycle}/rapport.csv` (rapport d'activité CSV du cycle)
 - `POST /api/cycles-elevage/{cycle}/fermer`
 
 ## Tests et compilation

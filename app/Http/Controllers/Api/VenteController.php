@@ -14,6 +14,8 @@ class VenteController extends ApiResourceController
 
     protected string $formRequestClass = VenteRequest::class;
 
+    protected array $searchableFields = ['date_vente', 'client_nom', 'client_contact', 'mode_paiement', 'numero_facture', 'statut', 'notes'];
+
     protected function query(User $user): Builder
     {
         return Vente::query()->whereHas(

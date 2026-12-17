@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\AlimentRequest;
 use App\Models\Aliment;
 use App\Models\User;
+use App\Services\MouvementStockService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ class AlimentController extends ApiResourceController
     protected string $modelClass = Aliment::class;
 
     protected string $formRequestClass = AlimentRequest::class;
+
+    protected array $searchableFields = ['nom', 'type', 'unite'];
 
     protected function query(User $user): Builder
     {
@@ -31,6 +34,38 @@ class AlimentController extends ApiResourceController
         }
 
         return $query;
+    }
+
+    protected function afterStore(Model $record): void
+    {
+        $stock = (float) $record->stock_actuel;
+        if ($stock > 0) {
+            app(MouvementStockService::class)->enregistrer(
+                $record, 'entree', 0, $stock, 'Stock initial à la création', 'aliment', $record->id,
+            );
+        }
+    }
+
+    protected function afterUpdate(Model $record, array $previous): void
+    {
+        $stockAvant = (float) ($previous['stock_actuel'] ?? 0);
+        $stockApres = (float) $record->stock_actuel;
+        if ($stockAvant !== $stockApres) {
+            app(MouvementStockService::class)->enregistrer(
+                $record, 'ajustement', $stockAvant, $stockApres,
+                'Ajustement manuel du stock', 'aliment', $record->id,
+            );
+        }
+    }
+
+    protected function beforeDestroy(Model $record): void
+    {
+        $stock = (float) $record->stock_actuel;
+        if ($stock > 0) {
+            app(MouvementStockService::class)->enregistrer(
+                $record, 'suppression', $stock, 0, 'Stock restant à la suppression de l’aliment', 'aliment', $record->id,
+            );
+        }
     }
 
     protected function authorizeUpdate(User $user, Model $record): void

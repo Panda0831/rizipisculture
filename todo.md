@@ -1,26 +1,27 @@
 # Suivi du projet — Rizipisciculture
 
-> État vérifié le 16/12/2026 à partir du code, des routes et des suites automatisées.
+> État vérifié le 17/12/2026 à partir du code, des routes et des suites automatisées.
 > Backlog fonctionnel de référence : [`../BACKLOG.md`](../BACKLOG.md). Les cases cochées
 > correspondent à une fonctionnalité repérée dans le dépôt ; les validations exécutées
 > pendant cette revue sont indiquées séparément.
 
 ## État actuel
 
-- Backend Laravel avec 12 modèles Eloquent et 11 ressources métier.
+- Backend Laravel avec 13 modèles Eloquent (dont le journal de stock) et 11 ressources métier.
 - API de session protégée par le middleware `web` + `auth`, utilisée en même origine par Angular.
 - CRUD API et écrans Angular génériques pour les 11 ressources ; écrans dédiés aux exploitations.
 - Contrôle d'accès aux données appliqué par les contrôleurs API ; les tests couvrent lecture,
   création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
-- Docker Compose décrit deux conteneurs, backend et frontend ; le build complet de la stack reste
-  à vérifier.
-- Dernière vérification : 60 tests PHPUnit réussis (416 assertions), build Angular réussi et
-  57 routes API déclarées.
+- Docker Compose décrit deux conteneurs, backend et frontend ; l'utilisateur indique avoir déjà
+  vérifié son démarrage.
+- Dernière suite PHPUnit exécutée : 67 tests réussis (482 assertions), avec couverture du stock,
+  de la marge, du dashboard, du carnet sanitaire, de la recherche et des alertes d'eau.
 
 ## Socle et lancement
 
-- [x] Modèles, migrations et factories des 12 modèles / 11 ressources métier.
+- [x] Modèles et migrations des 13 modèles / 11 ressources métier ; factories pour les modèles
+  métier générés aléatoirement.
 - [x] Authentification Laravel Breeze ; connexion Angular via session et cookie XSRF.
 - [x] Docker Compose backend Laravel + frontend Angular.
 - [x] Consolider les scripts d'installation et de lancement : `composer setup` prépare les
@@ -59,8 +60,12 @@
 - [ ] Confirmer si le cahier des charges impose Sanctum pour des clients API externes.
 - [x] Protéger les référentiels partagés (`Espece` et aliments sans exploitation) contre les
   modifications, suppressions et mouvements de stock non autorisés.
-- [ ] Ajouter pagination/filtrage/recherche cohérents aux listes métier ; seule la pagination
-  générique et certains filtres de cycles sont visibles actuellement.
+- [x] Brancher les listes Angular génériques sur la pagination API ; navigation par page et
+  compte des résultats ajoutés.
+- [x] Ajouter la recherche textuelle aux onze listes métier, avec champs explicites par ressource,
+  paramètres validés et filtres existants conservés.
+- [x] Tester l'isolation et les résultats de recherche, les KPIs du dashboard, les filtres et la
+  pagination du carnet sanitaire, ainsi que le seuil d'alerte d'oxygène.
 
 ## Exploitations, bassins et cycles
 
@@ -85,17 +90,22 @@
 - [x] Calcul du montant historisé de chaque distribution.
 - [x] Alerte de stock faible affichée dans l'écran Angular des aliments.
 - [x] Tests de flux de stock.
-- [ ] Calculer le taux de conversion alimentaire (FCR) avec une définition métier documentée.
-- [ ] Ajouter une traçabilité dédiée des mouvements de stock (aucun registre immuable distinct
-  des distributions n'est présent).
+- [x] Calculer le FCR apparent : aliment distribué enregistré (kg) divisé par le gain de
+  biomasse estimé (biomasse récoltée + mortalités pesées + biomasse finale restante − biomasse
+  initiale). Le résultat est réservé aux cycles clôturés ; un poids initial, les poids des
+  mortalités et, s'il reste des poissons, le poids final moyen sont requis. Il ne s'agit pas
+  d'un FCR matière sèche : l'application ne distingue pas l'humidité de l'aliment.
+- [x] Ajouter un journal append-only des entrées, sorties, restitutions, ajustements et
+  suppressions d'aliments, exposé en lecture avec contrôle de propriétaire.
 
 ## Eau et suivi sanitaire
 
 - [x] CRUD des prélèvements d'eau et traitements.
 - [x] Vérification que le cycle facultatif d'un prélèvement/traitement appartient au bassin.
-- [ ] Déclencher et exposer des alertes sur les seuils critiques (par ex. O₂ < 3 mg/L).
-- [ ] Ajouter un historique graphique des mesures par bassin.
-- [ ] Créer un carnet sanitaire consultable.
+- [x] Exposer une alerte critique sur chaque prélèvement avec oxygène dissous inférieur à 3 mg/L.
+- [x] Ajouter un historique graphique de l'oxygène dissous par bassin et visualiser le seuil
+  critique de 3 mg/L.
+- [x] Créer un carnet sanitaire paginé qui regroupe prélèvements et traitements avec filtres.
 - [ ] Replanifier le volet riz : parcelles, campagnes riz, allocation d'eau et opérations
   d'irrigation, après validation du périmètre universitaire.
 
@@ -104,12 +114,17 @@
 - [x] CRUD des récoltes et ventes.
 - [x] Recalcul de l'effectif à partir des mortalités et du nombre de poissons récoltés.
 - [x] Calcul du montant total des ventes à partir du prix et de la quantité.
-- [ ] Calculer la rentabilité par cycle avec un `FinanceService` et des règles de coûts explicites.
-- [ ] Renforcer la traçabilité de l'alevin à la récolte et à la vente.
-- [ ] Ajouter le tableau de bord avec KPIs par exploitation et indicateurs métier.
-- [ ] Ajouter les graphiques, exports PDF/CSV et rapports de campagne.
+- [x] Calculer une marge partielle par cycle avec `FinanceService` : ventes payées moins
+  distributions alimentaires historisées ; les autres coûts ne sont pas saisis ni déduits.
+- [x] Présenter la chaîne de traçabilité cycle/alevins introduits → récoltes → ventes et factures
+  dans la fiche cycle ; l'API de traçabilité conserve le périmètre du propriétaire.
+- [x] Ajouter le tableau de bord par propriétaire : exploitations, bassins, cycles et poissons
+  actifs, stocks sous le seuil et total des ventes payées.
+- [x] Ajouter l'export CSV chronologique d'un cycle et l'impression de sa fiche/rapport en PDF
+  depuis le navigateur ; l'historique graphique de l'eau est disponible par bassin.
 - [ ] Ajouter notifications, rappels et traitements en file d'attente.
-- [ ] Ajouter cache et invalidation des statistiques du tableau de bord.
+- [x] Mettre en cache une minute les statistiques du tableau de bord par utilisateur et
+  invalider ce cache après les mutations API des ressources qui alimentent les indicateurs.
 
 ## Données de démo et livrables
 
@@ -119,22 +134,23 @@
 - [x] Mettre à jour le README avec les commandes vérifiées, le démarrage Docker, les migrations,
   le seeding, les tests et les comptes de démonstration.
 - [x] MCD / MLD et spécification des modèles présents.
-- [ ] Rédiger le rapport technique de 15–25 pages.
-- [ ] Préparer une démonstration des transactions, de l'isolation, des règles métier et des tests.
+- [x] Rédiger un rapport technique structuré de 15 pages, avec architecture, données,
+  sécurité, règles métier, tests, déploiement et limites connues.
+- [x] Préparer un guide de démonstration des transactions, de l'isolation, des règles métier
+  et des tests.
 
 ## Ordre conseillé
 
-1. Vérifier un démarrage Docker complet sur une base vierge, puis le parcours de connexion.
-2. Compléter la pagination et les filtres métier pour les listes.
-3. Ajouter les alertes de qualité de l'eau et leurs tests.
-4. Définir les rôles/Policies uniquement si le cahier des charges les impose.
-5. Ajouter rentabilité et indicateurs après clarification des règles métier.
+1. Ajouter un registre auditable des mouvements de stock.
+2. Définir les rôles/Policies uniquement si le cahier des charges les impose.
+3. Implémenter le FCR apparent avec les limites de mesure précisées ci-dessus.
 
 ## Notes de vérification
 
-- Dernière exécution de `php artisan test --compact` : 60 tests réussis, 416 assertions.
-- `npm run build` dans `frontend/` : compilation réussie après les règles de cycle.
-- `php artisan route:list --path=api` : 57 routes déclarées.
+- Dernière exécution de `php artisan test --compact` : 72 tests réussis, 511 assertions.
+- `npm run build` dans `frontend/` : compilation réussie après les ajouts recherche, alertes,
+  graphique, carnet et tableau de bord.
+- `php artisan route:list --path=api` : 64 routes déclarées après ajout du FCR.
 - Le build Docker complet n'a pas été lancé pendant cette vérification.
 - Revue d'accès : tests ajoutés pour espèces partagées/privées, aliments communs et étrangers,
   références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.
@@ -148,6 +164,13 @@
   serveur et fermeture qui préserve l'effectif calculé.
 - Données de démonstration : relance du seeder testée deux fois sans duplication ; Pint et suite
   PHP réussis.
+- Tests d'intégration : les endpoints dashboard et carnet sanitaire exécutent leurs requêtes SQL
+  sur SQLite et leurs filtres restent limités au propriétaire connecté.
 - Production Docker : configuration Compose locale et overlay production validés ; le fichier
   production refuse les valeurs manquantes, l'entrypoint passe `sh -n`, et le contexte Docker
   exclut les fichiers `.env` privés.
+- FCR : tests API couvrent le calcul complet, les poids manquants et l'isolation du cycle.
+- Dashboard : test API vérifie l'invalidation après création d'une exploitation ; cache isolé par
+  utilisateur, durée de vie d'une minute.
+- Qualité PHP : Pint passe après les dernières modifications.
+- Documentation : rapport technique et scénario de démonstration ajoutés.

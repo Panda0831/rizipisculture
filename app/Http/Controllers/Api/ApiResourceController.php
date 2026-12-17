@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ApiResourceRequest;
 use App\Models\User;
+use App\Services\DashboardCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 abstract class ApiResourceController extends Controller
@@ -20,13 +22,26 @@ abstract class ApiResourceController extends Controller
     /** @var class-string<ApiResourceRequest> */
     protected string $formRequestClass;
 
+    /** @var list<string> */
+    protected array $searchableFields = [];
+
     abstract protected function query(User $user): Builder;
 
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
+        $filters = $request->validate(['search' => ['sometimes', 'nullable', 'string', 'max:100']]);
+        $query = $this->filterIndexQuery($this->query($request->user()), $request);
 
-        return response()->json($this->filterIndexQuery($this->query($request->user()), $request)->paginate($perPage));
+        if (($search = trim((string) ($filters['search'] ?? ''))) !== '' && $this->searchableFields !== []) {
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                foreach ($this->searchableFields as $field) {
+                    $searchQuery->orWhere($field, 'like', '%'.$search.'%');
+                }
+            });
+        }
+
+        return response()->json($query->paginate($perPage));
     }
 
     public function store(Request $request): JsonResponse
@@ -38,8 +53,13 @@ abstract class ApiResourceController extends Controller
         $this->authorizeStore($user, $data);
         $modelClass = $this->modelClass;
 
-        $record = $modelClass::query()->create($data);
-        $this->afterStore($record);
+        $record = DB::transaction(function () use ($modelClass, $data): Model {
+            $record = $modelClass::query()->create($data);
+            $this->afterStore($record);
+
+            return $record;
+        });
+        app(DashboardCache::class)->forget((int) $user->id);
 
         return response()->json($record, 201);
     }
@@ -57,11 +77,16 @@ abstract class ApiResourceController extends Controller
         $data = $this->validatedInput();
         $this->validateBusinessRules(array_replace($record->getAttributes(), $data), $user, $record);
         $data = $this->prepareForUpdate($data, $user, $record);
-        $previous = $record->getAttributes();
-        $record->update($data);
-        $this->afterUpdate($record->refresh(), $previous);
+        $updated = DB::transaction(function () use ($record, $data): Model {
+            $previous = $record->getAttributes();
+            $record->update($data);
+            $this->afterUpdate($record->refresh(), $previous);
 
-        return response()->json($record->refresh());
+            return $record->refresh();
+        });
+        app(DashboardCache::class)->forget((int) $user->id);
+
+        return response()->json($updated);
     }
 
     public function destroy(Request $request, int $id): JsonResponse
@@ -71,14 +96,17 @@ abstract class ApiResourceController extends Controller
         $this->authorizeDestroy($user, $record);
 
         try {
-            $this->beforeDestroy($record);
-            $record->delete();
-            $this->afterDestroy($record);
+            DB::transaction(function () use ($record): void {
+                $this->beforeDestroy($record);
+                $record->delete();
+                $this->afterDestroy($record);
+            });
         } catch (QueryException) {
             return response()->json([
                 'message' => 'Cette ressource est encore utilisée et ne peut pas être supprimée.',
             ], 409);
         }
+        app(DashboardCache::class)->forget((int) $user->id);
 
         return response()->json(null, 204);
     }

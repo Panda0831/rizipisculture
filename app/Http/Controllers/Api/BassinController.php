@@ -13,6 +13,8 @@ class BassinController extends ApiResourceController
 
     protected string $formRequestClass = BassinRequest::class;
 
+    protected array $searchableFields = ['nom', 'type', 'observations'];
+
     protected function query(User $user): Builder
     {
         return Bassin::query()->whereHas('exploitation', fn (Builder $query) => $query->where('user_id', $user->id));

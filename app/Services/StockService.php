@@ -17,9 +17,15 @@ class StockService
             $quantite = (float) $data['quantite_kg'];
 
             $this->ensureStock($aliment, $quantite);
+            $stockAvant = (float) $aliment->stock_actuel;
             $aliment->decrement('stock_actuel', $quantite);
+            $distribution = DistributionAliment::query()->create($this->withTotal($data));
+            app(MouvementStockService::class)->enregistrer(
+                $aliment->refresh(), 'sortie', $stockAvant, (float) $aliment->stock_actuel,
+                'Distribution d’aliment', 'distribution_aliment', $distribution->id,
+            );
 
-            return DistributionAliment::query()->create($this->withTotal($data));
+            return $distribution;
         });
     }
 
@@ -54,11 +60,27 @@ class StockService
             }
 
             if ($oldAlimentId !== $newAlimentId) {
+                $oldStockBefore = (float) $oldAliment->stock_actuel;
+                $newStockBefore = (float) $newAliment->stock_actuel;
                 $oldAliment->increment('stock_actuel', $oldQuantity);
                 $newAliment->decrement('stock_actuel', $newQuantity);
+                app(MouvementStockService::class)->enregistrer(
+                    $oldAliment->refresh(), 'restitution', $oldStockBefore, (float) $oldAliment->stock_actuel,
+                    'Changement d’aliment dans une distribution', 'distribution_aliment', $distribution->id,
+                );
+                app(MouvementStockService::class)->enregistrer(
+                    $newAliment->refresh(), 'sortie', $newStockBefore, (float) $newAliment->stock_actuel,
+                    'Distribution d’aliment', 'distribution_aliment', $distribution->id,
+                );
             } else {
+                $stockBefore = (float) $newAliment->stock_actuel;
                 $newAliment->stock_actuel = round($available - $newQuantity, 2);
                 $newAliment->save();
+                $movementType = $newQuantity > $oldQuantity ? 'sortie' : 'restitution';
+                app(MouvementStockService::class)->enregistrer(
+                    $newAliment->refresh(), $movementType, $stockBefore, (float) $newAliment->stock_actuel,
+                    'Ajustement de quantité dans une distribution', 'distribution_aliment', $distribution->id,
+                );
             }
 
             $distribution->update($this->withTotal($data));
@@ -72,7 +94,12 @@ class StockService
         DB::transaction(function () use ($distribution): void {
             $distribution = DistributionAliment::query()->lockForUpdate()->findOrFail($distribution->id);
             $aliment = Aliment::query()->lockForUpdate()->findOrFail($distribution->aliment_id);
+            $stockAvant = (float) $aliment->stock_actuel;
             $aliment->increment('stock_actuel', (float) $distribution->quantite_kg);
+            app(MouvementStockService::class)->enregistrer(
+                $aliment->refresh(), 'restitution', $stockAvant, (float) $aliment->stock_actuel,
+                'Suppression d’une distribution', 'distribution_aliment', $distribution->id,
+            );
             $distribution->delete();
         });
     }

@@ -17,6 +17,8 @@ class MortaliteController extends ApiResourceController
 
     protected string $formRequestClass = MortaliteRequest::class;
 
+    protected array $searchableFields = ['date_deces', 'cause', 'observations'];
+
     protected function query(User $user): Builder
     {
         return Mortalite::query()->whereHas(

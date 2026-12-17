@@ -10,6 +10,7 @@
 - **ESPECE** : espèces piscicoles élevées
 - **CYCLE_ELEVAGE** : cycle d'élevage dans un bassin avec une espèce donnée
 - **ALIMENT** : aliments/intrants utilisés
+- **MOUVEMENT_STOCK** : journal append-only des entrées, sorties et ajustements d'aliment
 - **DISTRIBUTION_ALIMENT** : distribution d'aliment lors d'un cycle
 - **MORTALITE** : suivis des mortalités par cycle d'élevage
 - **PRELEVEMENT_EAU** : relevés de qualité d'eau (rattachés au bassin, optionnellement à un cycle)
@@ -27,6 +28,7 @@
 | CONCERNER | ESPECE - CYCLE_ELEVAGE | (1,1) - (0,N) | Une espèce peut être utilisée dans plusieurs cycles. Un cycle concerne une espèce. |
 | NOURRIR | CYCLE_ELEVAGE - DISTRIBUTION_ALIMENT | (1,1) - (0,N) | Un cycle fait l'objet de plusieurs distributions. |
 | UTILISER | ALIMENT - DISTRIBUTION_ALIMENT | (1,1) - (0,N) | Un aliment peut être utilisé dans plusieurs distributions. |
+| JOURNALISER | ALIMENT - MOUVEMENT_STOCK | (0,1) - (0,N) | Chaque mouvement conserve le nom de l'aliment et les stocks avant/après ; l'aliment peut être supprimé sans effacer son historique. |
 | DEPOSER | CYCLE_ELEVAGE - MORTALITE | (1,1) - (0,N) | Un cycle fait l'objet de plusieurs déclarations de mortalité. |
 | SURVEILLER | BASSIN - PRELEVEMENT_EAU | (1,1) - (0,N) | Un bassin fait l'objet de plusieurs prélèvements de qualité d'eau. Un prélèvement est rattaché à un bassin, optionnellement à un cycle d'élevage. |
 | RATTACHER_CYCLE | CYCLE_ELEVAGE - PRELEVEMENT_EAU | (0,1) - (0,N) | Lien facultatif entre prélèvement et cycle d'élevage actif. |
@@ -118,6 +120,7 @@ cycle_elevages (
   effectif_depart INT UNSIGNED NOT NULL,
   effectif_actuel INT UNSIGNED NULL,
   poids_moyen_depart_g DECIMAL(8,2) NULL,
+  poids_moyen_fin_g DECIMAL(8,2) NULL,
   densite_alevins_m2 DECIMAL(8,2) NULL,
   notes TEXT NULL,
   created_at TIMESTAMP,
@@ -168,6 +171,28 @@ distribution_aliments (
 )
 ```
 
+#### mouvements_stock
+```sql
+mouvements_stock (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NULL,
+  aliment_id BIGINT NULL,
+  aliment_nom VARCHAR(255) NOT NULL,
+  type VARCHAR(30) NOT NULL,
+  quantite_kg DECIMAL(10,2) NOT NULL,
+  stock_avant DECIMAL(10,2) NOT NULL,
+  stock_apres DECIMAL(10,2) NOT NULL,
+  reference_type VARCHAR(255) NULL,
+  reference_id BIGINT NULL,
+  description TEXT NULL,
+  created_at TIMESTAMP NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  FOREIGN KEY (aliment_id) REFERENCES aliments(id) ON DELETE SET NULL,
+  INDEX idx_mouvements_user_date (user_id, created_at),
+  INDEX idx_mouvements_reference (reference_type, reference_id)
+)
+```
+
 #### mortalites
 ```sql
 mortalites (
@@ -175,6 +200,7 @@ mortalites (
   cycle_elevage_id BIGINT NOT NULL,
   date_deces DATE NOT NULL,
   nombre INT UNSIGNED NOT NULL,
+  poids_moyen_g DECIMAL(8,2) NULL,
   cause VARCHAR(255) NULL,
   observations TEXT NULL,
   created_at TIMESTAMP,
@@ -270,6 +296,7 @@ ventes (
 
 - **Unicité cycle actif** : un bassin ne peut avoir qu'un seul `cycle_elevages` avec `statut = 'en_cours'`. Garantie en base par un **index unique partiel** (`cycle_elevages_unique_active_per_bassin`) ; la validation Laravel (Form Request) restera à ajouter pour un message utilisateur propre.
 - **Historisation des prix** : `distribution_aliments` conserve `prix_unitaire_kg` et `montant_total` au moment de la distribution.
+- **Journal des stocks** : `mouvements_stock` conserve chaque écart de stock sans endpoint d'écriture public ; le journal n'est pas modifié/supprimé par les opérations CRUD.
 - **Suivi flexible** : `prelevement_eaux` et `traitements` sont rattachés au `bassin` (obligatoire). Le rattachement au `cycle_elevage` est facultatif pour permettre le suivi hors cycle actif.
 - **Suivi des mortalités** : toute mortalité doit être enregistrée dans `mortalites` pour un calcul fiable de l'`effectif_actuel`.
 - **Gestion multi-exploitations** : `aliments` peut être lié à `exploitation_id` (NULL pour un référentiel global). À adapter selon les besoins.
