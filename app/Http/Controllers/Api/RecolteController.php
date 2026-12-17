@@ -9,6 +9,9 @@ use App\Models\User;
 use App\Services\CycleEffectifService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class RecolteController extends ApiResourceController
@@ -18,6 +21,11 @@ class RecolteController extends ApiResourceController
     protected string $formRequestClass = RecolteRequest::class;
 
     protected array $searchableFields = ['date_recolte', 'type', 'observations'];
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        return DB::transaction(fn (): JsonResponse => parent::update($request, $id));
+    }
 
     protected function query(User $user): Builder
     {
@@ -31,6 +39,19 @@ class RecolteController extends ApiResourceController
     {
         $cycle = CycleElevage::query()->findOrFail($data['cycle_elevage_id']);
         $this->validateEventDateInCycle($cycle, $data['date_recolte'], 'date_recolte');
+
+        if ($record instanceof Recolte) {
+            $harvest = Recolte::query()->lockForUpdate()->findOrFail($record->getKey());
+            $soldKg = (float) $harvest->ventes()
+                ->where('statut', '!=', 'annulee')
+                ->sum('quantite_kg');
+
+            if (round($soldKg, 2) > (float) $data['quantite_kg']) {
+                throw ValidationException::withMessages([
+                    'quantite_kg' => 'La quantité récoltée ne peut pas être inférieure aux ventes non annulées déjà enregistrées.',
+                ]);
+            }
+        }
 
         if (empty($data['nombre_poissons'])) {
             return;

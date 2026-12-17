@@ -16,7 +16,9 @@ class StockDistributionTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Aliment $aliment;
+
     private CycleElevage $cycle;
 
     protected function setUp(): void
@@ -44,6 +46,48 @@ class StockDistributionTest extends TestCase
         $this->assertDatabaseHas('aliments', ['id' => $this->aliment->id, 'stock_actuel' => '6.50']);
 
         $this->deleteJson('/api/distributions-aliment/'.$created->json('id'))->assertNoContent();
+
+        $this->assertDatabaseHas('aliments', ['id' => $this->aliment->id, 'stock_actuel' => '10.00']);
+    }
+
+    public function test_restocking_adds_to_inventory_and_records_an_incoming_stock_movement(): void
+    {
+        $this->postJson('/api/aliments/'.$this->aliment->id.'/restock', [
+            'quantite_kg' => 5,
+            'description' => 'Livraison fournisseur',
+        ])
+            ->assertOk()
+            ->assertJsonPath('stock_actuel', '15.00');
+
+        $this->assertDatabaseHas('mouvements_stock', [
+            'aliment_id' => $this->aliment->id,
+            'type' => 'entree',
+            'quantite_kg' => '5.00',
+            'stock_avant' => '10.00',
+            'stock_apres' => '15.00',
+            'reference_type' => 'restock_aliment',
+            'reference_id' => $this->aliment->id,
+            'description' => 'Réapprovisionnement : Livraison fournisseur',
+        ]);
+    }
+
+    public function test_restocking_rejects_non_positive_quantities_without_changing_stock(): void
+    {
+        $this->postJson('/api/aliments/'.$this->aliment->id.'/restock', ['quantite_kg' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('quantite_kg');
+
+        $this->assertDatabaseHas('aliments', ['id' => $this->aliment->id, 'stock_actuel' => '10.00']);
+        $this->assertDatabaseCount('mouvements_stock', 0);
+    }
+
+    public function test_agents_cannot_restock_feed(): void
+    {
+        $agent = User::factory()->create(['role' => User::ROLE_AGENT]);
+
+        $this->actingAs($agent)
+            ->postJson('/api/aliments/'.$this->aliment->id.'/restock', ['quantite_kg' => 5])
+            ->assertForbidden();
 
         $this->assertDatabaseHas('aliments', ['id' => $this->aliment->id, 'stock_actuel' => '10.00']);
     }

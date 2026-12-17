@@ -53,7 +53,28 @@ mot de passe `password` ne doivent être utilisés que localement.
 
 À expliquer : le statut et l’effectif ne sont pas librement modifiables depuis le formulaire générique ; la fermeture utilise la route métier dédiée.
 
-## 5. Transaction et journal de stock
+## 5. Vente et quantité récoltée
+
+1. Ouvrir le bassin **Bassin test des ventes** et son cycle actif **Cycle prêt pour test de vente**.
+2. Vérifier l’effectif de 175 poissons et la récolte de 18,5 kg encore sans vente.
+3. Créer une vente liée à cette récolte, pour une quantité d’au plus 18,5 kg. Choisir le statut
+   **payée** pour inclure immédiatement son montant dans les revenus encaissés.
+4. Ouvrir les finances du cycle : une vente complète à 9 500/kg ajoute 175 750 aux revenus.
+5. Si la vente est partielle, créer une seconde vente avec le reliquat. Essayer de dépasser le
+   disponible doit renvoyer une erreur de validation ; une vente annulée libère sa quantité.
+
+À expliquer : l’effectif diminue lors de l’enregistrement de la récolte (250 au départ, moins 15
+mortalités et 60 poissons récoltés = 175 restants). La vente porte sur le poisson déjà récolté et
+ne diminue pas une seconde fois l’effectif vivant. Seules les ventes payées augmentent les revenus
+encaissés.
+
+Sur les données de démo initiales, ouvrir **Granulés démarrage (stock critique)** (12 kg), cliquer
+sur **Restocker** et ajouter 28 kg. Le stock passe à 40 kg et le journal enregistre une entrée.
+Enregistrer ensuite une distribution de 2 kg sur le cycle test à 3 200/kg : le stock passe à 38 kg
+et les dépenses alimentaires du cycle augmentent de 6 400. Le réapprovisionnement est un mouvement
+d’inventaire ; son coût est imputé au cycle lorsque l’aliment est distribué.
+
+## 6. Transaction et journal de stock
 
 1. Présenter un aliment privé avec un stock connu.
 2. Créer une distribution inférieure au stock disponible et vérifier le nouveau solde.
@@ -63,7 +84,7 @@ mot de passe `password` ne doivent être utilisés que localement.
 
 À expliquer : la distribution et le mouvement de stock sont enregistrés dans une transaction ; un échec annule l’ensemble de l’opération.
 
-## 6. Qualité de l’eau et carnet sanitaire
+## 7. Qualité de l’eau et carnet sanitaire
 
 1. Ajouter deux prélèvements sur des dates différentes, dont un avec oxygène dissous inférieur à 3 mg/L.
 2. Afficher l’alerte sur ce relevé et la série graphique avec le seuil critique.
@@ -73,7 +94,7 @@ mot de passe `password` ne doivent être utilisés que localement.
 
 À expliquer : la notification est mise en file d’attente et reste visible dans l’inbox de son propriétaire ; aucun envoi par courriel ou SMS n’est configuré.
 
-## 7. FCR et portée des indicateurs
+## 8. FCR et portée des indicateurs
 
 1. Pour un cycle clôturé, saisir les poids moyens de mortalités et le poids final si des poissons restent.
 2. Afficher le FCR calculé et sa formule dans la fiche.
@@ -83,7 +104,7 @@ mot de passe `password` ne doivent être utilisés que localement.
 
 À expliquer : le FCR est apparent et ne corrige pas l’humidité de l’aliment ; le coût/kg n’inclut que les dépenses saisies.
 
-## 8. Vérifications automatisées
+## 9. Vérifications automatisées
 
 Depuis la racine du projet :
 

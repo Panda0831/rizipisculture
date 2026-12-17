@@ -351,7 +351,7 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
     for (const field of this.resource!.fields) {
       const validators = field.required ? [Validators.required] : [];
       const queryValue = !this.id ? this.route.snapshot.queryParamMap.get(field.key) : null;
-      const initialValue = field.type === 'checkbox' ? false : (queryValue ?? '');
+      const initialValue = field.type === 'checkbox' ? false : (queryValue ?? field.defaultValue ?? '');
       this.form.addControl(field.key, new FormControl(initialValue, validators));
       if (field.source && !this.options[field.source]) {
         this.http.get<Page<Row>>(`/api/${field.source}?per_page=100${field.sourceQuery ?? ''}`).subscribe({
@@ -387,7 +387,11 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
     for (const field of this.resource!.fields) {
       if (this.editing && field.immutableOnUpdate) continue;
       const value = this.form.controls[field.key].value;
-      payload[field.key] = field.type === 'number' ? (value === '' ? null : Number(value)) : field.type === 'select' ? (value === '' ? null : Number(value)) : value === '' ? null : value;
+      payload[field.key] = field.type === 'number'
+        ? (value === '' ? null : Number(value))
+        : field.type === 'select'
+          ? (value === '' ? null : field.source ? Number(value) : value)
+          : value === '' ? null : value;
     }
     this.saving = true;
     const endpoint = `/api/${this.resource!.endpoint}`;
@@ -426,12 +430,46 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
               <a class="button secondary" [href]="'/api/cycles-elevage/' + row.id + '/rapport.csv'">Exporter CSV</a>
               <button class="button secondary" type="button" (click)="printReport()">Imprimer / PDF</button>
             }
+            @if (resource.slug === 'aliments' && auth.canManage()) {
+              <button class="button primary" type="button" (click)="openRestockForm()">Restocker</button>
+            }
             @if (!auth.isAgent()) {
               <a class="button secondary" [routerLink]="['/gestion', resource.slug, row.id, 'modifier']">Modifier</a>
               <button class="button danger-outline" type="button" [disabled]="deleting" (click)="remove()">{{ deleting ? 'Suppression…' : 'Supprimer' }}</button>
             }
           </div>
         </section>
+
+        @if (resource.slug === 'aliments' && restockOpen) {
+          <section class="panel detail-panel" aria-labelledby="restock-heading">
+            <div class="panel-head" style="padding: 0 0 16px">
+              <div>
+                <h2 id="restock-heading">Réapprovisionner {{ row['nom'] }}</h2>
+                <p>Stock actuel : {{ row['stock_actuel'] }} {{ row['unite'] }}.</p>
+              </div>
+            </div>
+            @if (restockError) {
+              <div class="alert" role="alert">{{ restockError }}</div>
+            }
+            <form (submit)="submitRestock($event)">
+              <div class="form-grid">
+                <label class="field">
+                  <span>Quantité à ajouter ({{ row['unite'] }})</span>
+                  <input type="number" min="0.01" step="0.01" required [value]="restockQuantity" (input)="restockQuantity = $any($event.target).value">
+                </label>
+                <label class="field">
+                  <span>Note (facultative)</span>
+                  <input type="text" maxlength="255" [value]="restockDescription" (input)="restockDescription = $any($event.target).value">
+                </label>
+              </div>
+              <p class="muted finance-note">Le coût sera comptabilisé au cycle lors de la distribution, pas à l’achat du stock.</p>
+              <div class="form-actions">
+                <button class="button secondary" type="button" [disabled]="restocking" (click)="cancelRestock()">Annuler</button>
+                <button class="button primary" type="submit" [disabled]="restocking">{{ restocking ? 'Réapprovisionnement…' : 'Ajouter au stock' }}</button>
+              </div>
+            </form>
+          </section>
+        }
 
         @if (resource.slug === 'cycles-elevage') {
           <section class="panel detail-panel cycle-hero-panel">
@@ -756,6 +794,11 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
   verifying = false;
   certVerification: CertificateVerification | null = null;
   certError = '';
+  restockOpen = false;
+  restocking = false;
+  restockQuantity = '';
+  restockDescription = '';
+  restockError = '';
 
   get activeBasinCycle(): Row | null {
     return this.basinCycles.find((cycle) => cycle['statut'] === 'en_cours') ?? null;
@@ -827,6 +870,11 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
     this.verifying = false;
     this.certVerification = null;
     this.certError = '';
+    this.restockOpen = false;
+    this.restocking = false;
+    this.restockQuantity = '';
+    this.restockDescription = '';
+    this.restockError = '';
 
     if (this.resource!.slug === 'cycles-elevage') {
       this.consumptionBusy = true;
@@ -899,6 +947,52 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
   }
 
   printReport(): void { window.print(); }
+
+  openRestockForm(): void {
+    this.restockOpen = true;
+    this.restockQuantity = '';
+    this.restockDescription = '';
+    this.restockError = '';
+  }
+
+  cancelRestock(): void {
+    this.restockOpen = false;
+    this.restockError = '';
+  }
+
+  submitRestock(event: Event): void {
+    event.preventDefault();
+    if (!this.row || this.restocking) return;
+
+    const quantity = Number(this.restockQuantity);
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      this.restockError = 'Saisissez une quantité supérieure à zéro.';
+      return;
+    }
+
+    this.restocking = true;
+    this.restockError = '';
+    this.http.post<Row>(`/api/aliments/${this.row.id}/restock`, {
+      quantite_kg: quantity,
+      description: this.restockDescription.trim() || null,
+    }).subscribe({
+      next: row => {
+        this.row = row;
+        this.restocking = false;
+        this.restockOpen = false;
+        this.restockQuantity = '';
+        this.restockDescription = '';
+        this.cdr.markForCheck();
+      },
+      error: e => {
+        this.restocking = false;
+        this.requestError(e, 'Impossible de réapprovisionner cet aliment.');
+        this.restockError = this.error;
+        this.error = '';
+        this.cdr.markForCheck();
+      },
+    });
+  }
 
   sealCertificate(): void {
     if (!this.row || this.sealing || !this.traceability) return;

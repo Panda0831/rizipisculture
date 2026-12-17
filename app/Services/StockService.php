@@ -9,6 +9,34 @@ use Illuminate\Validation\ValidationException;
 
 class StockService
 {
+    public function restock(Aliment $aliment, float $quantite, ?string $description = null): Aliment
+    {
+        return DB::transaction(function () use ($aliment, $quantite, $description): Aliment {
+            $aliment = Aliment::query()->lockForUpdate()->findOrFail($aliment->id);
+            $stockAvant = (float) $aliment->stock_actuel;
+            $stockApres = round($stockAvant + $quantite, 2);
+
+            if ($stockApres > 99999999.99) {
+                throw ValidationException::withMessages([
+                    'quantite_kg' => 'Le réapprovisionnement dépasse la capacité de stock autorisée.',
+                ]);
+            }
+
+            $aliment->update(['stock_actuel' => $stockApres]);
+            app(MouvementStockService::class)->enregistrer(
+                $aliment->refresh(),
+                'entree',
+                $stockAvant,
+                $stockApres,
+                $description ? 'Réapprovisionnement : '.$description : 'Réapprovisionnement du stock',
+                'restock_aliment',
+                $aliment->id,
+            );
+
+            return $aliment->refresh();
+        });
+    }
+
     /** @param array<string, mixed> $data */
     public function createDistribution(array $data): DistributionAliment
     {

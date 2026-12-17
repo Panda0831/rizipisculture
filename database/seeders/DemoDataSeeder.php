@@ -114,6 +114,19 @@ class DemoDataSeeder extends Seeder
             ],
         );
 
+        $bassinVentes = Bassin::query()->firstOrCreate(
+            ['exploitation_id' => $exploitation->id, 'nom' => 'Bassin test des ventes'],
+            [
+                'type' => 'vivier',
+                'superficie_m2' => 120,
+                'profondeur_m' => 1.2,
+                'capacite_m3' => 144,
+                'surface_eau_m2' => 120,
+                'actif' => true,
+                'observations' => 'Bassin de démonstration pour tester récoltes, ventes et revenus.',
+            ],
+        );
+
         $vivierEst = Bassin::query()->firstOrCreate(
             ['exploitation_id' => $annexe->id, 'nom' => 'Vivier Est'],
             [
@@ -342,6 +355,43 @@ class DemoDataSeeder extends Seeder
                 'ph' => 7.1,
                 'oxygene_mg_l' => 6.8,
                 'transparence_cm' => 45,
+            ],
+        );
+
+        // 3. Cycle actif avec une récolte partielle disponible à la vente
+        $cycleVenteTest = CycleElevage::query()->firstOrCreate(
+            ['bassin_id' => $bassinVentes->id, 'notes' => '[DEMO] Cycle prêt pour test de vente'],
+            [
+                'espece_id' => $tilapia->id,
+                'date_debut' => now()->subDays(45)->toDateString(),
+                'date_fin' => null,
+                'statut' => 'en_cours',
+                'effectif_depart' => 250,
+                'effectif_actuel' => 175,
+                'poids_moyen_depart_g' => 5,
+                'densite_alevins_m2' => 2.1,
+            ],
+        );
+
+        Mortalite::query()->firstOrCreate(
+            ['cycle_elevage_id' => $cycleVenteTest->id, 'observations' => '[DEMO] Mortalité avant récolte test vente'],
+            [
+                'date_deces' => now()->subDays(10)->toDateString(),
+                'nombre' => 15,
+                'poids_moyen_g' => 180,
+                'cause' => 'Mortalité de démonstration',
+            ],
+        );
+
+        Recolte::query()->firstOrCreate(
+            ['cycle_elevage_id' => $cycleVenteTest->id, 'observations' => '[DEMO] Récolte disponible à vendre'],
+            [
+                'date_recolte' => now()->subDays(2)->toDateString(),
+                'type' => 'partielle',
+                'quantite_kg' => 18.5,
+                'nombre_poissons' => 60,
+                'poids_moyen_g' => 308.33,
+                'prix_vente_unitaire_kg' => 9500,
             ],
         );
 

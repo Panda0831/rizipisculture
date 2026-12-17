@@ -28,6 +28,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     Route::get('users', [UserManagementController::class, 'index']);
     Route::post('users', [UserManagementController::class, 'store']);
     Route::patch('users/{managedUser}', [UserManagementController::class, 'update']);
+    Route::post('aliments/{aliment}/restock', [AlimentController::class, 'restock']);
     Route::get('dashboard', DashboardController::class);
     Route::get('pilotage-bassins', PilotageBassinsController::class);
     Route::get('carnet-sanitaire', [CarnetSanitaireController::class, 'index']);

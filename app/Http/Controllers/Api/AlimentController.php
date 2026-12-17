@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\AlimentRequest;
+use App\Http\Requests\Api\RestockAlimentRequest;
 use App\Models\Aliment;
 use App\Models\User;
+use App\Services\DashboardCache;
 use App\Services\MouvementStockService;
+use App\Services\StockService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AlimentController extends ApiResourceController
@@ -34,6 +38,25 @@ class AlimentController extends ApiResourceController
         }
 
         return $query;
+    }
+
+    public function restock(RestockAlimentRequest $request, int $aliment): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->canManage(), 403);
+
+        $record = $this->query($user)->findOrFail($aliment);
+        abort_unless($record->exploitation_id !== null, 403);
+
+        $data = $request->validated();
+        $restocked = app(StockService::class)->restock(
+            $record,
+            (float) $data['quantite_kg'],
+            $data['description'] ?? null,
+        );
+        app(DashboardCache::class)->forget((int) $user->id);
+
+        return response()->json($restocked);
     }
 
     protected function afterStore(Model $record): void
