@@ -9,13 +9,13 @@ alimentation, mortalités, qualité de l'eau, traitements, récoltes et ventes. 
 Vérification effectuée le 17/12/2026. Le détail du suivi se trouve dans [`todo.md`](todo.md)
 et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
 
-- Laravel fournit une API CRUD authentifiée pour 11 ressources métier ; l'authentification
+- Laravel fournit une API CRUD authentifiée pour 12 ressources métier ; l'authentification
   utilisée par Angular est la session Laravel avec cookie XSRF.
 - Angular comporte des écrans dédiés aux exploitations et des écrans CRUD génériques pour
   les autres ressources.
 - Les contrôleurs filtrent les données par propriétaire et valident les références liées.
   Les espèces et aliments communs sont en lecture seule ; les données privées restent limitées
-  à leur propriétaire. Les Form Requests métier portent la validation des onze ressources ;
+  à leur propriétaire. Les Form Requests métier portent la validation des douze ressources ;
   les Policies Laravel et rôles restent à créer.
 - Les transactions de stock, le suivi d'effectif, l'unicité du cycle actif et les montants
   calculés des distributions/ventes sont implémentés.
@@ -24,14 +24,15 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   affichent une alerte lorsque l'oxygène dissous passe sous 3 mg/L.
 - Les mouvements de stock sont historisés avec la quantité et le solde avant/après ; le journal
   est consultable dans l'application et n'expose pas de routes de modification/suppression.
-- Chaque fiche de cycle affiche une marge partielle : ventes encaissées moins dépenses alimentaires
-  enregistrées ; les coûts non saisis ne sont pas déduits.
+- Chaque fiche de cycle affiche les dépenses alimentaires et autres coûts enregistrés, la marge
+  correspondante, le coût enregistré par kg récolté et le taux de mortalité. Les coûts non saisis
+  ne sont pas déduits ; le coût par kg reste donc partiel.
 - Le FCR apparent d'un cycle clôturé rapporte l'aliment distribué enregistré au gain de biomasse
   estimé (récoltes, mortalités pesées et biomasse restante, moins biomasse initiale). Les poids
   manquants rendent le calcul indisponible ; l'humidité de l'aliment n'est pas mesurée.
 - Les prélèvements dont l'oxygène est inférieur à 3 mg/L déclenchent une notification privée en
   file d'attente. Le tableau de bord affiche les alertes récentes et permet de les marquer comme lues.
-- La suite compte 76 tests et 576 assertions réussis au 17/12/2026 ; Pint et build Angular passent.
+- La suite compte 78 tests et 612 assertions réussis au 17/12/2026 ; Pint et build Angular passent.
   Les détails des vérifications sont dans [`todo.md`](todo.md).
 
 ## Architecture
@@ -143,7 +144,8 @@ les middlewares Laravel `web` et `auth`, pas Sanctum. La connexion Angular récu
 XSRF avant le POST de connexion.
 
 Ressources CRUD : `exploitations`, `bassins`, `especes`, `cycles-elevage`, `aliments`,
-`distributions-aliment`, `mortalites`, `prelevements-eau`, `traitements`, `recoltes`, `ventes`.
+`distributions-aliment`, `depenses-cycle`, `mortalites`, `prelevements-eau`, `traitements`,
+`recoltes`, `ventes`.
 
 Routes métier complémentaires :
 
@@ -153,7 +155,8 @@ Routes métier complémentaires :
 - `GET /api/notifications` (notifications de l'utilisateur connecté)
 - `POST /api/notifications/{id}/read` (marquer une notification comme lue)
 - `GET /api/cycles-elevage/{cycle}/consommation`
-- `GET /api/cycles-elevage/{cycle}/finance` (ventes payées moins coût alimentaire enregistré)
+- `GET /api/cycles-elevage/{cycle}/finance` (revenus et coûts enregistrés du cycle)
+- `GET /api/cycles-elevage/{cycle}/performance` (taux de mortalité déclaré)
 - `GET /api/cycles-elevage/{cycle}/fcr` (FCR apparent si les poids nécessaires sont renseignés)
 - `GET /api/cycles-elevage/{cycle}/tracabilite` (alevins, récoltes, ventes et factures)
 - `GET /api/cycles-elevage/{cycle}/rapport.csv` (rapport d'activité CSV du cycle)

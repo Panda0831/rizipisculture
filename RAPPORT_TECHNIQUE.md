@@ -80,7 +80,7 @@ Les secrets de production ne doivent pas être inclus dans les images ou version
 
 ## 7. Validation des entrées
 
-Les Form Requests portent la validation des onze ressources, des filtres de cycle et de la fermeture d’un cycle. Elles définissent les champs permis, les types, les longueurs, les bornes numériques et les références acceptées. Le contrôleur réutilisable appelle la requête appropriée, puis délègue au besoin les règles métier transversales.
+Les Form Requests portent la validation des douze ressources, des filtres de cycle et de la fermeture d’un cycle. Elles définissent les champs permis, les types, les longueurs, les bornes numériques et les références acceptées. Le contrôleur réutilisable appelle la requête appropriée, puis délègue au besoin les règles métier transversales.
 
 Les règles de cycle empêchent les dates futures, la modification des paramètres initiaux après l’ouverture et l’écriture directe du statut calculé côté serveur. Une route dédiée ferme le cycle après vérification du statut. L’effectif actuel reste calculé à partir des mortalités et récoltes et n’est pas écrasé par une valeur arbitraire lors de la fermeture.
 
@@ -130,7 +130,9 @@ Les relevés ne sont pas interprétés comme un diagnostic biologique. La valeur
 
 Le tableau de bord agrège les données du propriétaire : nombre d’exploitations et bassins, cycles actifs, poissons en élevage, aliments sous le seuil minimum et montant des ventes payées. Une mise en cache par utilisateur, de courte durée, réduit les requêtes répétées. Les mutations API qui touchent les indicateurs invalident immédiatement le cache correspondant ; la durée d’une minute sert de limite de fraîcheur en cas de changement hors de l’API.
 
-La marge de cycle est partielle : les ventes payées sont diminuées du coût alimentaire enregistré. Les coûts d’énergie, main-d’œuvre, transport, alevins et autres intrants ne sont pas encore suivis, donc le résultat n’est ni une marge complète ni un bénéfice comptable.
+La marge enregistrée de cycle déduit les distributions alimentaires et les dépenses non alimentaires saisies (énergie, main-d’œuvre, transport, alevins, traitement, entretien ou autre) des ventes payées. Le coût enregistré par kg divise ces dépenses saisies par le poids total récolté ; les coûts omis et la biomasse encore en bassin ne sont pas inclus, donc ce n’est pas un coût complet ni un bénéfice comptable.
+
+Le taux de mortalité affiché rapporte le nombre total de poissons déclarés morts à l’effectif initial. Il dépend de la saisie complète des mortalités et n’est pas plafonné à 100 % afin de révéler d’éventuelles incohérences de saisie.
 
 L’export CSV compile les événements connus d’un cycle dans un ordre chronologique. La fiche détaillée peut être imprimée en PDF par le navigateur, ce qui évite de dépendre d’un moteur PDF serveur. L’export conserve les filtres d’accès du propriétaire et s’appuie sur les informations déjà liées au cycle.
 
@@ -154,7 +156,7 @@ Le port de développement est 4200 pour Angular ; le backend local est servi sur
 
 Les tests de fonctionnalités Laravel utilisent SQLite et la base réinitialisée entre les tests. La suite vérifie les réponses API, l’isolation entre propriétaires, les validations, les transactions de stock, les règles de cycle, les indicateurs, les exports et les événements sanitaires. Des tests dédiés vérifient que les données d’un autre utilisateur restent inaccessibles et inchangées.
 
-Au 17 décembre 2026, la dernière exécution consignée de `php artisan test --compact` rapporte 76 tests réussis et 576 assertions. Le contrôle de style Pint passe sur les modifications PHP. Le build Angular (`npm run build` depuis `frontend/`) passe également. Le nombre de routes API déclaré est de 66.
+Au 17 décembre 2026, la dernière exécution consignée de `php artisan test --compact` rapporte 78 tests réussis et 612 assertions. Le contrôle de style Pint passe sur les modifications PHP. Le build Angular (`npm run build` depuis `frontend/`) passe également. Le nombre de routes API déclaré est de 72.
 
 Ces résultats prouvent que les scénarios automatisés présents fonctionnent dans l’environnement d’exécution du dépôt. Ils ne prouvent pas l’absence de défauts dans chaque navigateur, moteur de base de données, configuration réseau ou environnement de production. Les tests de charge, d’accessibilité et d’intégration avec du matériel réel ne sont pas inclus.
 

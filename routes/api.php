@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BassinController;
 use App\Http\Controllers\Api\CarnetSanitaireController;
 use App\Http\Controllers\Api\CycleElevageController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DepenseCycleController;
 use App\Http\Controllers\Api\DistributionAlimentController;
 use App\Http\Controllers\Api\EspeceController;
 use App\Http\Controllers\Api\ExploitationController;
@@ -28,6 +29,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
     Route::get('cycles-elevage/{cycle}/consommation', [CycleElevageController::class, 'consommation']);
     Route::get('cycles-elevage/{cycle}/finance', [CycleElevageController::class, 'finance']);
+    Route::get('cycles-elevage/{cycle}/performance', [CycleElevageController::class, 'performance']);
     Route::get('cycles-elevage/{cycle}/tracabilite', [CycleElevageController::class, 'tracabilite']);
     Route::get('cycles-elevage/{cycle}/rapport.csv', [CycleElevageController::class, 'rapportCsv']);
     Route::get('cycles-elevage/{cycle}/fcr', [CycleElevageController::class, 'fcr']);
@@ -38,6 +40,7 @@ Route::middleware(['web', 'auth'])->group(function (): void {
         'bassins' => BassinController::class,
         'especes' => EspeceController::class,
         'cycles-elevage' => CycleElevageController::class,
+        'depenses-cycle' => DepenseCycleController::class,
         'aliments' => AlimentController::class,
         'distributions-aliment' => DistributionAlimentController::class,
         'mortalites' => MortaliteController::class,

@@ -55,9 +55,10 @@ Ce parcours montre l’isolation des données, les règles de cycle, l’atomici
 1. Pour un cycle clôturé, saisir les poids moyens de mortalités et le poids final si des poissons restent.
 2. Afficher le FCR calculé et sa formule dans la fiche.
 3. Enlever ou laisser manquer une donnée requise dans un cas de test, puis montrer les motifs d’indisponibilité.
-4. Présenter la marge partielle, en précisant qu’elle ne déduit que le coût des aliments enregistré.
+4. Présenter le taux de mortalité et le coût enregistré par kg récolté.
+5. Enregistrer une dépense d’énergie ou de main-d’œuvre et vérifier la marge recalculée sur la fiche de cycle.
 
-À expliquer : le FCR est apparent et ne corrige pas l’humidité de l’aliment ; la marge n’est pas un bénéfice complet.
+À expliquer : le FCR est apparent et ne corrige pas l’humidité de l’aliment ; le coût/kg n’inclut que les dépenses saisies.
 
 ## 7. Vérifications automatisées
 
@@ -74,7 +75,7 @@ Depuis `frontend/` :
 npm run build
 ```
 
-Les dernières valeurs consignées sont 76 tests, 576 assertions, Pint réussi et build Angular réussi. Relancer les commandes avant une présentation importante et remplacer ces valeurs par les résultats du jour si la branche a changé.
+Les dernières valeurs consignées sont 78 tests, 612 assertions, Pint réussi et build Angular réussi. Relancer les commandes avant une présentation importante et remplacer ces valeurs par les résultats du jour si la branche a changé.
 
 ## Fin de démonstration
 

@@ -8,6 +8,7 @@ use App\Http\Requests\Api\FermerCycleElevageRequest;
 use App\Models\CycleElevage;
 use App\Models\DistributionAliment;
 use App\Models\User;
+use App\Services\CyclePerformanceService;
 use App\Services\DashboardCache;
 use App\Services\FcrService;
 use App\Services\FinanceService;
@@ -82,6 +83,13 @@ class CycleElevageController extends ApiResourceController
         return response()->json(app(FinanceService::class)->margeSurAliments($record));
     }
 
+    public function performance(Request $request, int $cycle): JsonResponse
+    {
+        $record = $this->query($request->user())->findOrFail($cycle);
+
+        return response()->json(app(CyclePerformanceService::class)->calculer($record));
+    }
+
     public function tracabilite(Request $request, int $cycle): JsonResponse
     {
         $record = $this->query($request->user())->with(['bassin:id,nom', 'espece:id,nom_commun'])->findOrFail($cycle);
@@ -131,6 +139,12 @@ class CycleElevageController extends ApiResourceController
                 $distribution->date_distribution->toDateString(), 'Distribution aliment', $distribution->aliment?->nom ?? '',
                 $distribution->observations ?? '', (string) $distribution->quantite_kg, 'kg', (string) $distribution->montant_total,
                 '', (string) $distribution->id,
+            ];
+        }
+        foreach ($record->depenses()->get() as $expense) {
+            $rows[] = [
+                $expense->date_depense->toDateString(), 'Dépense '.$expense->categorie, $expense->description,
+                '', (string) $expense->montant, 'montant', (string) $expense->montant, '', (string) $expense->id,
             ];
         }
         foreach ($record->mortalites()->get() as $mortality) {

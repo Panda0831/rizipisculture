@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Aliment;
 use App\Models\Bassin;
 use App\Models\CycleElevage;
+use App\Models\DepenseCycle;
 use App\Models\DistributionAliment;
 use App\Models\Espece;
 use App\Models\Exploitation;
@@ -44,6 +45,7 @@ class ApiCrudTest extends TestCase
             'cycles-elevage',
             'aliments',
             'distributions-aliment',
+            'depenses-cycle',
             'mortalites',
             'prelevements-eau',
             'traitements',
@@ -117,6 +119,7 @@ class ApiCrudTest extends TestCase
         $cycle = CycleElevage::factory()->for($bassin)->for($espece)->create();
         $aliment = Aliment::factory()->for($exploitation)->create();
         $distribution = DistributionAliment::factory()->forCycle($cycle)->for($aliment)->create();
+        $depense = DepenseCycle::factory()->forCycle($cycle)->create();
         $mortalite = Mortalite::factory()->forCycle($cycle)->create();
         $prelevement = PrelevementEau::factory()->forCycle($cycle)->create();
         $traitement = Traitement::factory()->forCycle($cycle)->create();
@@ -130,6 +133,7 @@ class ApiCrudTest extends TestCase
             'cycles-elevage' => $cycle,
             'aliments' => $aliment,
             'distributions-aliment' => $distribution,
+            'depenses-cycle' => $depense,
             'mortalites' => $mortalite,
             'prelevements-eau' => $prelevement,
             'traitements' => $traitement,
@@ -150,6 +154,7 @@ class ApiCrudTest extends TestCase
         $this->assertDatabaseHas('cycle_elevages', ['id' => $cycle->id]);
         $this->assertDatabaseHas('aliments', ['id' => $aliment->id]);
         $this->assertDatabaseHas('distribution_aliments', ['id' => $distribution->id]);
+        $this->assertDatabaseHas('cycle_depenses', ['id' => $depense->id]);
         $this->assertDatabaseHas('mortalites', ['id' => $mortalite->id]);
         $this->assertDatabaseHas('prelevement_eaux', ['id' => $prelevement->id]);
         $this->assertDatabaseHas('traitements', ['id' => $traitement->id]);
@@ -425,6 +430,17 @@ class ApiCrudTest extends TestCase
                     'quantite_kg' => 2.5,
                     'prix_unitaire_kg' => 8,
                 ], ['quantite_kg' => 3.5], 'quantite_kg', '3.50'];
+            })(),
+            'depenses-cycle' => (function () use ($cycle): array {
+                $cycleRecord = $cycle();
+
+                return [[
+                    'cycle_elevage_id' => $cycleRecord->id,
+                    'date_depense' => now()->toDateString(),
+                    'categorie' => 'energie',
+                    'description' => 'Électricité API',
+                    'montant' => 15,
+                ], ['montant' => 18], 'montant', '18.00'];
             })(),
             'mortalites' => (function () use ($cycle): array {
                 return [[

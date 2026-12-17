@@ -7,19 +7,19 @@
 
 ## État actuel
 
-- Backend Laravel avec 13 modèles Eloquent (dont le journal de stock) et 11 ressources métier.
+- Backend Laravel avec 14 modèles Eloquent (dont journal de stock et dépenses de cycle) et 12 ressources métier.
 - API de session protégée par le middleware `web` + `auth`, utilisée en même origine par Angular.
-- CRUD API et écrans Angular génériques pour les 11 ressources ; écrans dédiés aux exploitations.
+- CRUD API et écrans Angular génériques pour les 12 ressources ; écrans dédiés aux exploitations.
 - Contrôle d'accès aux données appliqué par les contrôleurs API ; les tests couvrent lecture,
   création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
 - Docker Compose décrit le backend, le frontend et le worker de notifications.
-- Dernière suite PHPUnit exécutée : 76 tests réussis (576 assertions), avec couverture du stock, de la marge,
+- Dernière suite PHPUnit exécutée : 78 tests réussis (612 assertions), avec couverture du stock, de la marge,
   du dashboard, du carnet sanitaire, de la recherche et des alertes d'eau.
 
 ## Socle et lancement
 
-- [x] Modèles et migrations des 13 modèles / 11 ressources métier ; factories pour les modèles
+- [x] Modèles et migrations des 14 modèles / 12 ressources métier ; factories pour les modèles
   métier générés aléatoirement.
 - [x] Authentification Laravel Breeze ; connexion Angular via session et cookie XSRF.
 - [x] Docker Compose backend Laravel + frontend Angular.
@@ -46,11 +46,11 @@
 - [x] Distributions anciennes liées à un aliment commun ou appartenant à un autre utilisateur
   ne peuvent plus modifier le stock partagé.
 - [x] Validation Laravel présente dans les contrôleurs API.
-- [x] Ajouter des Form Requests pour les onze ressources, les filtres de cycles et la fermeture
+- [x] Ajouter des Form Requests pour les douze ressources, les filtres de cycles et la fermeture
   d'un cycle ; les règles de validation de champs ne sont plus définies dans les contrôleurs API.
 - [ ] Définir des Policies / rôles côté Laravel (le répertoire `app/Policies` est vide).
 - [x] Vérifier que modification et suppression des données d'un autre utilisateur renvoient
-  404 pour les onze ressources métier.
+  404 pour les douze ressources métier.
 - [x] Tester les mises à jour qui tentent de rattacher des bassins, cycles, aliments, distributions,
   mortalités, prélèvements, traitements, récoltes ou ventes aux références d'un autre utilisateur.
 - [ ] Ajouter les tests de rôles après l'implémentation des rôles et Policies.
@@ -61,7 +61,7 @@
   modifications, suppressions et mouvements de stock non autorisés.
 - [x] Brancher les listes Angular génériques sur la pagination API ; navigation par page et
   compte des résultats ajoutés.
-- [x] Ajouter la recherche textuelle aux onze listes métier, avec champs explicites par ressource,
+- [x] Ajouter la recherche textuelle aux douze listes métier, avec champs explicites par ressource,
   paramètres validés et filtres existants conservés.
 - [x] Tester l'isolation et les résultats de recherche, les KPIs du dashboard, les filtres et la
   pagination du carnet sanitaire, ainsi que le seuil d'alerte d'oxygène.
@@ -113,8 +113,10 @@
 - [x] CRUD des récoltes et ventes.
 - [x] Recalcul de l'effectif à partir des mortalités et du nombre de poissons récoltés.
 - [x] Calcul du montant total des ventes à partir du prix et de la quantité.
-- [x] Calculer une marge partielle par cycle avec `FinanceService` : ventes payées moins
-  distributions alimentaires historisées ; les autres coûts ne sont pas saisis ni déduits.
+- [x] Enregistrer les dépenses non alimentaires d'un cycle et calculer la marge sur les revenus
+  encaissés moins les coûts d'aliment et autres dépenses enregistrées. Le coût par kg récolté
+  n'inclut que les coûts saisis ; il reste partiel.
+- [x] Calculer le taux de mortalité déclaré par cycle : mortalités cumulées ÷ effectif initial.
 - [x] Présenter la chaîne de traçabilité cycle/alevins introduits → récoltes → ventes et factures
   dans la fiche cycle ; l'API de traçabilité conserve le périmètre du propriétaire.
 - [x] Ajouter le tableau de bord par propriétaire : exploitations, bassins, cycles et poissons
@@ -149,13 +151,13 @@
 
 ## Notes de vérification
 
-- Dernière exécution de `php artisan test --compact` : 76 tests réussis, 576 assertions.
+- Dernière exécution de `php artisan test --compact` : 78 tests réussis, 612 assertions.
 - `npm run build` dans `frontend/` : compilation réussie après les ajouts recherche, alertes,
   graphique, carnet et tableau de bord.
-- `php artisan route:list --path=api` : 66 routes déclarées après ajout des notifications.
+- `php artisan route:list --path=api` : 72 routes déclarées après ajout des dépenses et indicateurs.
 - Revue d'accès : tests ajoutés pour espèces partagées/privées, aliments communs et étrangers,
   références d'espèces inter-utilisateurs et mouvements sur des distributions historiques.
-- Isolation lecture/modification/suppression : tests couvrent désormais les onze ressources ;
+- Isolation lecture/modification/suppression : tests couvrent désormais les douze ressources ;
   les données étrangères restent présentes après les requêtes interdites.
 - Références liées : tests d'update couvrent les références d'un autre compte pour les ressources
   métier concernées ; les enregistrements gardent leurs références initiales.
@@ -180,5 +182,5 @@
 - Cycle/événements : tests vérifient que mortalités, distributions, prélèvements, traitements,
   récoltes et ventes ne sont pas datés dans le futur ou hors des limites du cycle ; une vente ne
   précède pas sa récolte.
-- Créations liées : tests vérifient que les onze ressources ne peuvent pas être créées avec des
+- Créations liées : tests vérifient que les douze ressources ne peuvent pas être créées avec des
   références appartenant à un autre utilisateur.

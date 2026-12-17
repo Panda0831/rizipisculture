@@ -12,6 +12,7 @@
 - **ALIMENT** : aliments/intrants utilisés
 - **MOUVEMENT_STOCK** : journal append-only des entrées, sorties et ajustements d'aliment
 - **DISTRIBUTION_ALIMENT** : distribution d'aliment lors d'un cycle
+- **DEPENSE_CYCLE** : dépense autre que l'aliment, rattachée à un cycle
 - **MORTALITE** : suivis des mortalités par cycle d'élevage
 - **PRELEVEMENT_EAU** : relevés de qualité d'eau (rattachés au bassin, optionnellement à un cycle)
 - **TRAITEMENT** : interventions sanitaires/traitements (rattachés au bassin, optionnellement à un cycle)
@@ -27,6 +28,7 @@
 | ELEVAGE | BASSIN - CYCLE_ELEVAGE | (1,1) - (0,N) | Un bassin peut avoir plusieurs cycles d'élevage dans le temps. **Au plus un cycle avec statut `en_cours` par bassin.** |
 | CONCERNER | ESPECE - CYCLE_ELEVAGE | (1,1) - (0,N) | Une espèce peut être utilisée dans plusieurs cycles. Un cycle concerne une espèce. |
 | NOURRIR | CYCLE_ELEVAGE - DISTRIBUTION_ALIMENT | (1,1) - (0,N) | Un cycle fait l'objet de plusieurs distributions. |
+| COMPTABILISER | CYCLE_ELEVAGE - DEPENSE_CYCLE | (1,1) - (0,N) | Les dépenses non alimentaires sont saisies et rattachées au cycle. |
 | UTILISER | ALIMENT - DISTRIBUTION_ALIMENT | (1,1) - (0,N) | Un aliment peut être utilisé dans plusieurs distributions. |
 | JOURNALISER | ALIMENT - MOUVEMENT_STOCK | (0,1) - (0,N) | Chaque mouvement conserve le nom de l'aliment et les stocks avant/après ; l'aliment peut être supprimé sans effacer son historique. |
 | DEPOSER | CYCLE_ELEVAGE - MORTALITE | (1,1) - (0,N) | Un cycle fait l'objet de plusieurs déclarations de mortalité. |
@@ -148,7 +150,7 @@ aliments (
   stock_minimum DECIMAL(10,2) DEFAULT 0,
   created_at TIMESTAMP,
   updated_at TIMESTAMP,
-  FOREIGN KEY (exploitation_id) REFERENCES exploitations(id) ON DELETE CASSETTE
+  FOREIGN KEY (exploitation_id) REFERENCES exploitations(id) ON DELETE CASCADE
 )
 ```
 
@@ -168,6 +170,22 @@ distribution_aliments (
   updated_at TIMESTAMP,
   FOREIGN KEY (cycle_elevage_id) REFERENCES cycle_elevages(id) ON DELETE CASCADE,
   FOREIGN KEY (aliment_id) REFERENCES aliments(id) ON DELETE RESTRICT
+)
+```
+
+#### cycle_depenses
+```sql
+cycle_depenses (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  cycle_elevage_id BIGINT NOT NULL,
+  date_depense DATE NOT NULL,
+  categorie VARCHAR(30) NOT NULL,
+  description VARCHAR(255) NOT NULL,
+  montant DECIMAL(12,2) NOT NULL,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  FOREIGN KEY (cycle_elevage_id) REFERENCES cycle_elevages(id) ON DELETE CASCADE,
+  INDEX idx_cycle_depenses_date (cycle_elevage_id, date_depense)
 )
 ```
 

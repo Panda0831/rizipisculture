@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\Bassin;
 use App\Models\CycleElevage;
+use App\Models\DepenseCycle;
 use App\Models\DistributionAliment;
 use App\Models\Espece;
 use App\Models\Exploitation;
@@ -25,6 +26,11 @@ class CycleReportCsvTest extends TestCase
         $espece = Espece::factory()->create(['nom_commun' => 'Tilapia Rapport']);
         $cycle = CycleElevage::factory()->for($bassin)->for($espece)->create(['effectif_depart' => 250]);
         DistributionAliment::factory()->forCycle($cycle)->create(['observations' => 'Ration du matin']);
+        DepenseCycle::factory()->forCycle($cycle)->create([
+            'categorie' => 'energie',
+            'description' => 'Pompe électrique',
+            'montant' => 3500,
+        ]);
         $harvest = Recolte::factory()->forCycle($cycle)->create();
         Vente::factory()->forRecolte($harvest)->create(['numero_facture' => 'FAC-RAPPORT-7']);
 
@@ -34,6 +40,7 @@ class CycleReportCsvTest extends TestCase
         $csv = $response->streamedContent();
         $this->assertStringContainsString('Tilapia Rapport', $csv);
         $this->assertStringContainsString('Ration du matin', $csv);
+        $this->assertStringContainsString('Pompe électrique', $csv);
         $this->assertStringContainsString('FAC-RAPPORT-7', $csv);
 
         $foreignUser = User::factory()->create();

@@ -148,6 +148,7 @@ class User extends Authenticatable
 - `belongsTo(Bassin::class)` - `bassin()`
 - `belongsTo(Espece::class)` - `espece()`
 - `hasMany(DistributionAliment::class)` - `distributionAliments()`
+- `hasMany(DepenseCycle::class)` - `depenses()`
 - `hasMany(Mortalite::class)` - `mortalites()`
 - `poids_moyen_fin_g` est requis pour le FCR lorsqu'il reste des poissons à la fermeture.
 - `hasMany(PrelevementEau::class)` - `prelevementEaux()`
@@ -210,6 +211,14 @@ class User extends Authenticatable
 - Les lignes sont créées par le service de stock lors d'une entrée initiale, distribution, restitution, ajustement ou suppression d'aliment.
 - Le modèle ne possède pas de `updated_at` et l'API expose uniquement une lecture paginée.
 - `aliment_nom` est un instantané afin de garder le journal lisible après suppression de l'aliment.
+
+### DepenseCycle
+**Fichier:** `app/Models/DepenseCycle.php` · **Table:** `cycle_depenses`
+
+**Attributs:** `cycle_elevage_id`, `date_depense`, `categorie`, `description`, `montant`.
+
+**Règles:** la dépense appartient au propriétaire du cycle et sa date doit rester dans sa période.
+Les distributions d'aliment restent séparées afin d'éviter de compter deux fois ce coût.
 
 ### Mortalite
 **Fichier:** `app/Models/Mortalite.php`

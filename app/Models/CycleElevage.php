@@ -51,6 +51,11 @@ class CycleElevage extends Model
         return $this->hasMany(DistributionAliment::class);
     }
 
+    public function depenses(): HasMany
+    {
+        return $this->hasMany(DepenseCycle::class, 'cycle_elevage_id');
+    }
+
     /**
      * Get the mortality records of the cycle.
      */
