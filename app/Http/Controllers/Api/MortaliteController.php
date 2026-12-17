@@ -30,6 +30,7 @@ class MortaliteController extends ApiResourceController
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
     {
         $cycle = CycleElevage::query()->findOrFail($data['cycle_elevage_id']);
+        $this->validateEventDateInCycle($cycle, $data['date_deces'], 'date_deces');
         if ($cycle->statut !== 'en_cours') {
             return;
         }

@@ -21,7 +21,7 @@ class MortaliteRequest extends ApiResourceRequest
                         ->where('exploitations.user_id', $userId),
                 )),
             ],
-            'date_deces' => ['required', 'date'],
+            'date_deces' => ['required', 'date', 'before_or_equal:today'],
             'nombre' => ['required', 'integer', 'min:1'],
             'poids_moyen_g' => ['nullable', 'numeric', 'min:0'],
             'cause' => ['nullable', 'string', 'max:255'],

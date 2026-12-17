@@ -74,7 +74,7 @@ Depuis `frontend/` :
 npm run build
 ```
 
-Les dernières valeurs consignées sont 73 tests, 521 assertions, Pint réussi et build Angular réussi. Relancer les commandes avant une présentation importante et remplacer ces valeurs par les résultats du jour si la branche a changé.
+Les dernières valeurs consignées sont 76 tests, 576 assertions, Pint réussi et build Angular réussi. Relancer les commandes avant une présentation importante et remplacer ces valeurs par les résultats du jour si la branche a changé.
 
 ## Fin de démonstration
 

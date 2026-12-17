@@ -28,7 +28,7 @@ class DistributionAlimentRequest extends ApiResourceRequest
                     ->whereIn('exploitation_id', fn ($subquery) => $subquery
                         ->select('id')->from('exploitations')->where('user_id', $userId))),
             ],
-            'date_distribution' => ['required', 'date'],
+            'date_distribution' => ['required', 'date', 'before_or_equal:today'],
             'quantite_kg' => ['required', 'numeric', 'gt:0'],
             'prix_unitaire_kg' => ['required', 'numeric', 'min:0'],
             'heure' => ['nullable', 'date_format:H:i'],

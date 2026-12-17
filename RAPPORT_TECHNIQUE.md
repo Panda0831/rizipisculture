@@ -154,7 +154,7 @@ Le port de développement est 4200 pour Angular ; le backend local est servi sur
 
 Les tests de fonctionnalités Laravel utilisent SQLite et la base réinitialisée entre les tests. La suite vérifie les réponses API, l’isolation entre propriétaires, les validations, les transactions de stock, les règles de cycle, les indicateurs, les exports et les événements sanitaires. Des tests dédiés vérifient que les données d’un autre utilisateur restent inaccessibles et inchangées.
 
-Au 17 décembre 2026, la dernière exécution consignée de `php artisan test --compact` rapporte 73 tests réussis et 521 assertions. Le contrôle de style Pint passe sur les modifications PHP. Le build Angular (`npm run build` depuis `frontend/`) passe également. Le nombre de routes API déclaré est de 66.
+Au 17 décembre 2026, la dernière exécution consignée de `php artisan test --compact` rapporte 76 tests réussis et 576 assertions. Le contrôle de style Pint passe sur les modifications PHP. Le build Angular (`npm run build` depuis `frontend/`) passe également. Le nombre de routes API déclaré est de 66.
 
 Ces résultats prouvent que les scénarios automatisés présents fonctionnent dans l’environnement d’exécution du dépôt. Ils ne prouvent pas l’absence de défauts dans chaque navigateur, moteur de base de données, configuration réseau ou environnement de production. Les tests de charge, d’accessibilité et d’intégration avec du matériel réel ne sont pas inclus.
 

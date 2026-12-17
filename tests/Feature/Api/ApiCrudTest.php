@@ -246,6 +246,9 @@ class ApiCrudTest extends TestCase
         $foreignExploitation = Exploitation::factory()->create();
         $foreignBassin = Bassin::factory()->for($foreignExploitation)->create();
         $foreignCycle = CycleElevage::factory()->for($foreignBassin)->create();
+        $foreignEspece = Espece::factory()->create(['user_id' => $foreignExploitation->user_id]);
+        $foreignAliment = Aliment::factory()->for($foreignExploitation)->create();
+        $foreignRecolte = Recolte::factory()->for($foreignCycle)->create();
 
         $this->postJson('/api/bassins', [
             'exploitation_id' => $foreignExploitation->id,
@@ -253,12 +256,67 @@ class ApiCrudTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('exploitation_id');
 
+        $this->postJson('/api/cycles-elevage', [
+            'bassin_id' => $foreignBassin->id,
+            'espece_id' => $foreignEspece->id,
+            'date_debut' => now()->toDateString(),
+            'effectif_depart' => 100,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['bassin_id', 'espece_id']);
+
+        $this->postJson('/api/aliments', [
+            'exploitation_id' => $foreignExploitation->id,
+            'nom' => 'Aliment interdit',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('exploitation_id');
+
+        $this->postJson('/api/distributions-aliment', [
+            'cycle_elevage_id' => $foreignCycle->id,
+            'aliment_id' => $foreignAliment->id,
+            'date_distribution' => now()->toDateString(),
+            'quantite_kg' => 1,
+            'prix_unitaire_kg' => 5,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['cycle_elevage_id', 'aliment_id']);
+
         $this->postJson('/api/mortalites', [
             'cycle_elevage_id' => $foreignCycle->id,
             'date_deces' => now()->toDateString(),
             'nombre' => 1,
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('cycle_elevage_id');
+
+        $this->postJson('/api/prelevements-eau', [
+            'bassin_id' => $foreignBassin->id,
+            'cycle_elevage_id' => $foreignCycle->id,
+            'date_prelevement' => now()->toDateString(),
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('bassin_id');
+
+        $this->postJson('/api/traitements', [
+            'bassin_id' => $foreignBassin->id,
+            'cycle_elevage_id' => $foreignCycle->id,
+            'date_traitement' => now()->toDateString(),
+            'produit' => 'Produit interdit',
+            'motif' => 'Test isolation',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('bassin_id');
+
+        $this->postJson('/api/recoltes', [
+            'cycle_elevage_id' => $foreignCycle->id,
+            'date_recolte' => now()->toDateString(),
+            'quantite_kg' => 1,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('cycle_elevage_id');
+
+        $this->postJson('/api/ventes', [
+            'recolte_id' => $foreignRecolte->id,
+            'date_vente' => now()->toDateString(),
+            'client_nom' => 'Client interdit',
+            'quantite_kg' => 1,
+            'prix_unitaire_kg' => 5,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('recolte_id');
     }
 
     public function test_updates_cannot_link_owned_records_to_another_users_references(): void
@@ -385,7 +443,7 @@ class ApiCrudTest extends TestCase
                 return [[
                     'bassin_id' => $pond->id,
                     'cycle_elevage_id' => $activeCycle->id,
-                    'date_prelevement' => now()->toDateTimeString(),
+                    'date_prelevement' => now()->toDateString(),
                     'ph' => 7,
                 ], ['ph' => 7.5], 'ph', '7.5'];
             })(),

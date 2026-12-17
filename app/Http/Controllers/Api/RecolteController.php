@@ -29,11 +29,13 @@ class RecolteController extends ApiResourceController
 
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
     {
+        $cycle = CycleElevage::query()->findOrFail($data['cycle_elevage_id']);
+        $this->validateEventDateInCycle($cycle, $data['date_recolte'], 'date_recolte');
+
         if (empty($data['nombre_poissons'])) {
             return;
         }
 
-        $cycle = CycleElevage::query()->findOrFail($data['cycle_elevage_id']);
         if ($cycle->statut !== 'en_cours') {
             return;
         }

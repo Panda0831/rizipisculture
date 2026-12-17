@@ -21,7 +21,7 @@ class RecolteRequest extends ApiResourceRequest
                         ->where('exploitations.user_id', $userId),
                 )),
             ],
-            'date_recolte' => ['required', 'date'],
+            'date_recolte' => ['required', 'date', 'before_or_equal:today'],
             'type' => ['sometimes', Rule::in(['partielle', 'totale'])],
             'quantite_kg' => ['required', 'numeric', 'gt:0'],
             'nombre_poissons' => ['nullable', 'integer', 'min:0'],

@@ -6,7 +6,7 @@ alimentation, mortalités, qualité de l'eau, traitements, récoltes et ventes. 
 
 ## État vérifié
 
-Vérification effectuée le 16/12/2026. Le détail du suivi se trouve dans [`todo.md`](todo.md)
+Vérification effectuée le 17/12/2026. Le détail du suivi se trouve dans [`todo.md`](todo.md)
 et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
 
 - Laravel fournit une API CRUD authentifiée pour 11 ressources métier ; l'authentification
@@ -31,8 +31,8 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
   manquants rendent le calcul indisponible ; l'humidité de l'aliment n'est pas mesurée.
 - Les prélèvements dont l'oxygène est inférieur à 3 mg/L déclenchent une notification privée en
   file d'attente. Le tableau de bord affiche les alertes récentes et permet de les marquer comme lues.
-- La suite et le build ont été vérifiés après l'ajout des Form Requests et des règles de cycle ;
-  les détails des dernières exécutions sont dans [`todo.md`](todo.md).
+- La suite compte 76 tests et 576 assertions réussis au 17/12/2026 ; Pint et build Angular passent.
+  Les détails des vérifications sont dans [`todo.md`](todo.md).
 
 ## Architecture
 
@@ -41,7 +41,7 @@ et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
 | Frontend | Angular 22 | CRUD et connexion par session |
 | Backend | Laravel 13 / PHP 8.5 | API REST et authentification Breeze |
 | Base de données | SQLite | Base configurée ; données conservées en volume Docker |
-| Conteneurs | Docker Compose | Services frontend et backend définis |
+| Conteneurs | Docker Compose | Frontend, backend et worker de notifications |
 | Services spécialisés | Python | Planifiés, pas encore implémentés |
 
 ## Démarrage avec Docker

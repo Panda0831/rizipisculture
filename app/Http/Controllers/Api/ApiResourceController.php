@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ApiResourceRequest;
+use App\Models\CycleElevage;
 use App\Models\User;
 use App\Services\DashboardCache;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -164,5 +166,16 @@ abstract class ApiResourceController extends Controller
     protected function invalid(string $field, string $message): never
     {
         throw ValidationException::withMessages([$field => $message]);
+    }
+
+    protected function validateEventDateInCycle(CycleElevage $cycle, string $date, string $field): void
+    {
+        $eventDate = Carbon::parse($date)->toDateString();
+        if ($eventDate < $cycle->date_debut->toDateString()) {
+            $this->invalid($field, 'La date de l’événement ne peut pas précéder le début du cycle.');
+        }
+        if ($cycle->date_fin !== null && $eventDate > $cycle->date_fin->toDateString()) {
+            $this->invalid($field, 'La date de l’événement ne peut pas dépasser la clôture du cycle.');
+        }
     }
 }

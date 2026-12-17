@@ -14,7 +14,7 @@
   création, modification et suppression inter-utilisateurs sur les ressources concernées.
 - Gestion transactionnelle du stock d'aliment et recalcul de l'effectif des cycles.
 - Docker Compose décrit le backend, le frontend et le worker de notifications.
-- Dernière suite PHPUnit exécutée : 73 tests réussis, avec couverture du stock, de la marge,
+- Dernière suite PHPUnit exécutée : 76 tests réussis (576 assertions), avec couverture du stock, de la marge,
   du dashboard, du carnet sanitaire, de la recherche et des alertes d'eau.
 
 ## Socle et lancement
@@ -142,13 +142,14 @@
 
 ## Ordre conseillé
 
-1. Ajouter un registre auditable des mouvements de stock.
-2. Définir les rôles/Policies uniquement si le cahier des charges les impose.
-3. Implémenter le FCR apparent avec les limites de mesure précisées ci-dessus.
+1. Confirmer si le cahier des charges exige les rôles Administrateur / Responsable / Agent et les Policies.
+2. Confirmer si un client API externe doit être pris en charge par Sanctum.
+3. Faire arbitrer le volet riz avec l'enseignant avant de concevoir son modèle de données.
+4. Compléter les indicateurs zootechniques seulement après validation de leurs définitions métier.
 
 ## Notes de vérification
 
-- Dernière exécution de `php artisan test --compact` : 73 tests réussis, 521 assertions.
+- Dernière exécution de `php artisan test --compact` : 76 tests réussis, 576 assertions.
 - `npm run build` dans `frontend/` : compilation réussie après les ajouts recherche, alertes,
   graphique, carnet et tableau de bord.
 - `php artisan route:list --path=api` : 66 routes déclarées après ajout des notifications.
@@ -176,3 +177,8 @@
 - Documentation : rapport technique et scénario de démonstration ajoutés.
 - Notifications : test avec connexion de queue `database`, traitement d'un job, lecture privée,
   statut lu et refus d'accès inter-utilisateurs.
+- Cycle/événements : tests vérifient que mortalités, distributions, prélèvements, traitements,
+  récoltes et ventes ne sont pas datés dans le futur ou hors des limites du cycle ; une vente ne
+  précède pas sa récolte.
+- Créations liées : tests vérifient que les onze ressources ne peuvent pas être créées avec des
+  références appartenant à un autre utilisateur.

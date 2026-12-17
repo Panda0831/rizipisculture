@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\VenteRequest;
+use App\Models\Recolte;
 use App\Models\User;
 use App\Models\Vente;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class VenteController extends ApiResourceController
 {
@@ -22,6 +24,17 @@ class VenteController extends ApiResourceController
             'recolte.cycleElevage.bassin.exploitation',
             fn (Builder $query) => $query->where('user_id', $user->id),
         );
+    }
+
+    protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
+    {
+        $harvest = Recolte::query()->with('cycleElevage')->findOrFail($data['recolte_id']);
+        $saleDate = Carbon::parse($data['date_vente'])->toDateString();
+        if ($saleDate < $harvest->date_recolte->toDateString()) {
+            $this->invalid('date_vente', 'La date de vente ne peut pas précéder la récolte associée.');
+        }
+
+        $this->validateEventDateInCycle($harvest->cycleElevage, $data['date_vente'], 'date_vente');
     }
 
     protected function prepareForStore(array $data, User $user): array

@@ -18,7 +18,7 @@ class TraitementRequest extends ApiResourceRequest
                 )),
             ],
             'cycle_elevage_id' => ['nullable', 'integer', 'exists:cycle_elevages,id'],
-            'date_traitement' => ['required', 'date'],
+            'date_traitement' => ['required', 'date', 'before_or_equal:today'],
             'produit' => ['required', 'string', 'max:255'],
             'motif' => ['required', 'string'],
             'dose' => ['nullable', 'string', 'max:100'],

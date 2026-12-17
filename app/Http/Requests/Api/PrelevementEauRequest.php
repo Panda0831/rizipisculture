@@ -18,7 +18,7 @@ class PrelevementEauRequest extends ApiResourceRequest
                 )),
             ],
             'cycle_elevage_id' => ['nullable', 'integer', 'exists:cycle_elevages,id'],
-            'date_prelevement' => ['required', 'date'],
+            'date_prelevement' => ['required', 'date', 'before_or_equal:today'],
             'temperature_c' => ['nullable', 'numeric'],
             'ph' => ['nullable', 'numeric', 'between:0,14'],
             'oxygene_mg_l' => ['nullable', 'numeric', 'min:0'],

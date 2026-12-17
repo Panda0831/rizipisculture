@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\TraitementRequest;
 use App\Models\Bassin;
+use App\Models\CycleElevage;
 use App\Models\Traitement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,11 +28,19 @@ class TraitementController extends ApiResourceController
 
     protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
     {
-        if (! empty($data['cycle_elevage_id']) && ! Bassin::query()
-            ->whereKey($data['bassin_id'])
-            ->whereHas('cycleElevages', fn (Builder $query) => $query->whereKey($data['cycle_elevage_id']))
-            ->exists()) {
-            $this->invalid('cycle_elevage_id', 'Le cycle indiqué ne correspond pas au bassin sélectionné.');
+        if (! empty($data['cycle_elevage_id'])) {
+            if (! Bassin::query()
+                ->whereKey($data['bassin_id'])
+                ->whereHas('cycleElevages', fn (Builder $query) => $query->whereKey($data['cycle_elevage_id']))
+                ->exists()) {
+                $this->invalid('cycle_elevage_id', 'Le cycle indiqué ne correspond pas au bassin sélectionné.');
+            }
+
+            $this->validateEventDateInCycle(
+                CycleElevage::query()->findOrFail($data['cycle_elevage_id']),
+                $data['date_traitement'],
+                'date_traitement',
+            );
         }
     }
 }

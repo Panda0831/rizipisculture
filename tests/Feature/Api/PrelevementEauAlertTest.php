@@ -51,7 +51,7 @@ class PrelevementEauAlertTest extends TestCase
 
         $response = $this->postJson('/api/prelevements-eau', [
             'bassin_id' => $bassin->id,
-            'date_prelevement' => now()->toDateTimeString(),
+            'date_prelevement' => now()->toDateString(),
             'oxygene_mg_l' => 2.5,
         ])->assertCreated();
 

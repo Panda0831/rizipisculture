@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\DistributionAlimentRequest;
 use App\Models\Aliment;
+use App\Models\CycleElevage;
 use App\Models\DistributionAliment;
 use App\Models\User;
 use App\Services\DashboardCache;
@@ -28,6 +29,12 @@ class DistributionAlimentController extends ApiResourceController
             'cycleElevage.bassin.exploitation',
             fn (Builder $query) => $query->where('user_id', $user->id),
         );
+    }
+
+    protected function validateBusinessRules(array $data, User $user, ?Model $record = null): void
+    {
+        $cycle = CycleElevage::query()->findOrFail($data['cycle_elevage_id']);
+        $this->validateEventDateInCycle($cycle, $data['date_distribution'], 'date_distribution');
     }
 
     protected function authorizeUpdate(User $user, Model $record): void

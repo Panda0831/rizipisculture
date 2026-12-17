@@ -22,7 +22,7 @@ class VenteRequest extends ApiResourceRequest
                         ->where('exploitations.user_id', $userId),
                 )),
             ],
-            'date_vente' => ['required', 'date'],
+            'date_vente' => ['required', 'date', 'before_or_equal:today'],
             'client_nom' => ['required', 'string', 'max:255'],
             'client_contact' => ['nullable', 'string', 'max:255'],
             'quantite_kg' => ['required', 'numeric', 'gt:0'],
