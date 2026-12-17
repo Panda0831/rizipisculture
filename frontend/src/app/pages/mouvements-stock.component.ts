@@ -19,24 +19,95 @@ type Page<T> = { data: T[]; total: number; current_page: number; last_page: numb
   selector: 'app-mouvements-stock',
   imports: [DecimalPipe, RouterLink],
   template: `
-    <a class="back-link" routerLink="/dashboard">← Retour au tableau de bord</a>
-    <section class="page-heading compact"><div><p class="eyebrow">STOCKS</p><h1>Journal des mouvements</h1><p class="muted">Historique append-only des entrées, sorties, restitutions et ajustements de stock.</p></div></section>
-    @if (error) { <div class="alert" role="alert">{{ error }}</div> }
+    <a class="back-link" routerLink="/dashboard">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      Retour au tableau de bord
+    </a>
+
+    <section class="page-heading compact">
+      <div>
+        <p class="kicker">Stocks d’aliments</p>
+        <h1>Journal des mouvements</h1>
+        <p class="muted">Historique inaltérable des entrées, sorties, restitutions et ajustements de stock.</p>
+      </div>
+    </section>
+
+    @if (error) {
+      <div class="alert" role="alert">{{ error }}</div>
+    }
+
     <section class="panel">
       <form class="health-filters" (submit)="applySearch($event)">
-        <label class="field">Type de mouvement<select [value]="type" (change)="selectType($any($event.target).value)"><option value="">Tous les mouvements</option><option value="entree">Entrée</option><option value="sortie">Sortie</option><option value="restitution">Restitution</option><option value="ajustement">Ajustement</option><option value="suppression">Suppression</option></select></label>
-        <label class="field search-field">Recherche<input type="search" maxlength="100" [value]="searchDraft" (input)="searchDraft = $any($event.target).value" placeholder="Aliment, motif…"></label>
+        <label class="field">
+          <span>Type de mouvement</span>
+          <select [value]="type" (change)="selectType($any($event.target).value)">
+            <option value="">Tous les mouvements</option>
+            <option value="entree">Entrée</option>
+            <option value="sortie">Sortie</option>
+            <option value="restitution">Restitution</option>
+            <option value="ajustement">Ajustement</option>
+            <option value="suppression">Suppression</option>
+          </select>
+        </label>
+        <label class="field search-field">
+          <span>Recherche</span>
+          <input type="search" maxlength="100" [value]="searchDraft" (input)="searchDraft = $any($event.target).value" placeholder="Aliment, motif…">
+        </label>
         <button class="button primary" type="submit">Rechercher</button>
       </form>
-      @if (loading) { <div class="empty">Chargement des mouvements…</div> }
-      @else if (!movements.length) { <div class="empty">Aucun mouvement de stock enregistré.</div> }
-      @else {
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Aliment</th><th>Mouvement</th><th>Quantité</th><th>Stock avant → après</th><th>Détail</th></tr></thead><tbody>
-          @for (movement of movements; track movement.id) {
-            <tr><td>{{ formatDate(movement.created_at) }}</td><td>{{ movement.aliment_nom }}</td><td>{{ typeLabel(movement.type) }}</td><td>{{ movement.quantite_kg | number:'1.0-2' }} kg</td><td>{{ movement.stock_avant | number:'1.0-2' }} → {{ movement.stock_apres | number:'1.0-2' }} kg</td><td>{{ movement.description || '—' }}</td></tr>
-          }
-        </tbody></table></div>
-        @if (lastPage > 1) { <nav class="pagination" aria-label="Pagination des mouvements"><span>{{ from }}–{{ to }} sur {{ total }} mouvements · page {{ currentPage }} sur {{ lastPage }}</span><div><button class="button secondary" type="button" [disabled]="currentPage <= 1" (click)="goToPage(currentPage - 1)">Précédent</button><button class="button secondary" type="button" [disabled]="currentPage >= lastPage" (click)="goToPage(currentPage + 1)">Suivant</button></div></nav> }
+
+      @if (loading) {
+        <div class="empty">Chargement des mouvements…</div>
+      } @else if (!movements.length) {
+        <div class="empty">Aucun mouvement de stock enregistré.</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Aliment</th>
+                <th>Mouvement</th>
+                <th>Quantité</th>
+                <th>Stock avant → après</th>
+                <th>Détail</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (movement of movements; track movement.id) {
+                <tr>
+                  <td>{{ formatDate(movement.created_at) }}</td>
+                  <td><strong>{{ movement.aliment_nom }}</strong></td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      [class.is-entry]="movement.type === 'entree'"
+                      [class.is-warning]="movement.type === 'sortie'"
+                      [class.is-lagoon]="movement.type === 'restitution'"
+                      [class.is-neutral]="movement.type === 'ajustement'"
+                      [class.is-danger]="movement.type === 'suppression'"
+                    >
+                      {{ typeLabel(movement.type) }}
+                    </span>
+                  </td>
+                  <td>{{ movement.quantite_kg | number:'1.0-2' }} kg</td>
+                  <td>{{ movement.stock_avant | number:'1.0-2' }} → {{ movement.stock_apres | number:'1.0-2' }} kg</td>
+                  <td>{{ movement.description || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (lastPage > 1) {
+          <nav class="pagination" aria-label="Pagination des mouvements">
+            <span>{{ from }}–{{ to }} sur {{ total }} mouvements · page {{ currentPage }} sur {{ lastPage }}</span>
+            <div>
+              <button class="button secondary" type="button" [disabled]="currentPage <= 1" (click)="goToPage(currentPage - 1)">Précédent</button>
+              <button class="button secondary" type="button" [disabled]="currentPage >= lastPage" (click)="goToPage(currentPage + 1)">Suivant</button>
+            </div>
+          </nav>
+        }
       }
     </section>
   `,

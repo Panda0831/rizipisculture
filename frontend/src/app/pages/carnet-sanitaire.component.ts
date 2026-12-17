@@ -22,29 +22,100 @@ type Page<T> = { data: T[]; total: number; current_page: number; last_page: numb
   selector: 'app-carnet-sanitaire',
   imports: [RouterLink],
   template: `
-    <a class="back-link" routerLink="/exploitations">← Retour aux exploitations</a>
-    <section class="page-heading compact"><div><p class="eyebrow">SUIVI SANITAIRE</p><h1>Carnet sanitaire</h1><p class="muted">Prélèvements d’eau et traitements, classés du plus récent au plus ancien.</p></div></section>
-    @if (error) { <div class="alert" role="alert">{{ error }}</div> }
+    <a class="back-link" routerLink="/exploitations">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      Retour aux exploitations
+    </a>
+
+    <section class="page-heading compact">
+      <div>
+        <p class="kicker">Suivi sanitaire</p>
+        <h1>Carnet sanitaire</h1>
+        <p class="muted">Prélèvements d’eau et traitements, classés du plus récent au plus ancien.</p>
+      </div>
+    </section>
+
+    @if (error) {
+      <div class="alert" role="alert">{{ error }}</div>
+    }
+
     <section class="panel">
       <form class="health-filters" (submit)="applySearch($event)">
-        <label class="field">Bassin<select [value]="bassinId" (change)="selectBasin($any($event.target).value)"><option value="">Tous les bassins</option>@for (basin of basins; track basin.id) { <option [value]="basin.id">{{ basin.nom }}</option> }</select></label>
-        <label class="field">Type<select [value]="type" (change)="selectType($any($event.target).value)"><option value="">Tous les événements</option><option value="prelevement">Prélèvements</option><option value="traitement">Traitements</option></select></label>
-        <label class="field search-field">Recherche<input type="search" maxlength="100" [value]="searchDraft" (input)="searchDraft = $any($event.target).value" placeholder="Bassin, motif, produit…"></label>
+        <label class="field">
+          <span>Bassin</span>
+          <select [value]="bassinId" (change)="selectBasin($any($event.target).value)">
+            <option value="">Tous les bassins</option>
+            @for (basin of basins; track basin.id) {
+              <option [value]="basin.id">{{ basin.nom }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Type</span>
+          <select [value]="type" (change)="selectType($any($event.target).value)">
+            <option value="">Tous les événements</option>
+            <option value="prelevement">Prélèvements</option>
+            <option value="traitement">Traitements</option>
+          </select>
+        </label>
+        <label class="field search-field">
+          <span>Recherche</span>
+          <input type="search" maxlength="100" [value]="searchDraft" (input)="searchDraft = $any($event.target).value" placeholder="Bassin, motif, produit…">
+        </label>
         <button class="button primary" type="submit">Rechercher</button>
       </form>
-      @if (loading) { <div class="empty">Chargement du carnet…</div> }
-      @else if (!events.length) { <div class="empty">Aucun événement sanitaire ne correspond à ces filtres.</div> }
-      @else {
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Bassin</th><th>Événement / observations</th><th>Suivi</th></tr></thead><tbody>
-          @for (event of events; track event.type + '-' + event.id) {
-            <tr><td>{{ formatDate(event.date) }}</td><td>{{ event.type === 'prelevement' ? 'Prélèvement d’eau' : 'Traitement' }}</td><td>{{ event.bassin_nom }}</td><td>{{ event.type === 'traitement' ? event.produit + ' · ' + event.motif : (event.observations || 'Mesure de qualité de l’eau') }}</td><td>
-              @if (event.type === 'prelevement' && event.oxygene_mg_l !== null && Number(event.oxygene_mg_l) < 3) { <span class="critical-alert">O₂ critique · {{ event.oxygene_mg_l }} mg/L</span> }
-              @else if (event.type === 'traitement' && event.avec_arret_recolte) { <span class="health-badge">Arrêt de récolte{{ event.duree_jours ? ' · ' + event.duree_jours + ' j' : '' }}</span> }
-              @else { <a class="action-link" [routerLink]="eventLink(event)">Consulter</a> }
-            </td></tr>
-          }
-        </tbody></table></div>
-        @if (lastPage > 1) { <nav class="pagination" aria-label="Pagination du carnet sanitaire"><span>{{ from }}–{{ to }} sur {{ total }} événements · page {{ currentPage }} sur {{ lastPage }}</span><div><button class="button secondary" type="button" [disabled]="currentPage <= 1" (click)="goToPage(currentPage - 1)">Précédent</button><button class="button secondary" type="button" [disabled]="currentPage >= lastPage" (click)="goToPage(currentPage + 1)">Suivant</button></div></nav> }
+
+      @if (loading) {
+        <div class="empty">Chargement du carnet…</div>
+      } @else if (!events.length) {
+        <div class="empty">Aucun événement sanitaire ne correspond à ces filtres.</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Bassin</th>
+                <th>Événement / observations</th>
+                <th>Suivi</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (event of events; track event.type + '-' + event.id) {
+                <tr>
+                  <td>{{ formatDate(event.date) }}</td>
+                  <td>
+                    <span class="status-pill" [class.is-lagoon]="event.type === 'prelevement'" [class.is-neutral]="event.type === 'traitement'">
+                      {{ event.type === 'prelevement' ? 'Prélèvement d’eau' : 'Traitement' }}
+                    </span>
+                  </td>
+                  <td><strong>{{ event.bassin_nom }}</strong></td>
+                  <td>{{ event.type === 'traitement' ? event.produit + ' · ' + event.motif : (event.observations || 'Mesure de qualité de l’eau') }}</td>
+                  <td>
+                    @if (event.type === 'prelevement' && event.oxygene_mg_l !== null && Number(event.oxygene_mg_l) < 3) {
+                      <span class="critical-alert">O₂ critique · {{ event.oxygene_mg_l }} mg/L</span>
+                    } @else if (event.type === 'traitement' && event.avec_arret_recolte) {
+                      <span class="health-badge">Arrêt de récolte{{ event.duree_jours ? ' · ' + event.duree_jours + ' j' : '' }}</span>
+                    } @else {
+                      <a class="action-link" [routerLink]="eventLink(event)">Consulter</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (lastPage > 1) {
+          <nav class="pagination" aria-label="Pagination du carnet sanitaire">
+            <span>{{ from }}–{{ to }} sur {{ total }} événements · page {{ currentPage }} sur {{ lastPage }}</span>
+            <div>
+              <button class="button secondary" type="button" [disabled]="currentPage <= 1" (click)="goToPage(currentPage - 1)">Précédent</button>
+              <button class="button secondary" type="button" [disabled]="currentPage >= lastPage" (click)="goToPage(currentPage + 1)">Suivant</button>
+            </div>
+          </nav>
+        }
       }
     </section>
   `,

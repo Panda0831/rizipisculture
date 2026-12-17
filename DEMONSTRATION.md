@@ -1,6 +1,20 @@
 # Scénario de démonstration
 
-Ce parcours montre l’isolation des données, les règles de cycle, l’atomicité du stock, les alertes, les indicateurs et les tests. Utiliser un environnement local avec le compte de démo, ou deux comptes de test distincts. Les identifiants de démo sont réservés au développement.
+Ce parcours montre l’isolation des données, les règles de cycle, l’atomicité du stock, les alertes, les indicateurs, les rôles et les tests. Utiliser un environnement local avec le compte de démo. Les identifiants de démo sont réservés au développement.
+
+## Parcours conseillé pour une présentation de 10 minutes
+
+1. **Ouvrir l’application** : montrer le tableau de bord et l’exploitation de démonstration.
+2. **Suivre un cycle** : ouvrir la fiche d’un cycle, montrer l’effectif et le taux de mortalité,
+   puis la traçabilité des récoltes et des ventes.
+3. **Montrer une règle métier** : enregistrer une distribution d’aliment et vérifier le stock,
+   ou ouvrir le journal append-only des mouvements.
+4. **Montrer une alerte utile** : afficher un prélèvement sous 3 mg/L d’oxygène et le carnet sanitaire.
+5. **Conclure par la sécurité** : montrer les tests d’isolation inter-comptes et les tests des rôles.
+
+Éviter de créer des données pendant la présentation si le temps est court ; le compte de démo contient
+déjà un cycle actif, un bassin, une espèce et un stock d’aliment. Le compte `test@example.com` et son
+mot de passe `password` ne doivent être utilisés que localement.
 
 ## 1. Démarrage et données
 
@@ -13,14 +27,23 @@ Ce parcours montre l’isolation des données, les règles de cycle, l’atomici
 
 ## 2. Isolation entre utilisateurs
 
-1. Créer ou utiliser un second compte dans l’environnement de démonstration.
-2. Créer une exploitation et un bassin sous ce compte.
+1. Pour préparer deux comptes Responsables, promouvoir le compte de démo, puis le laisser créer un second compte via `POST /api/users` avec `role=responsable`.
+2. Associer une exploitation au second compte dans le même endpoint, ou créer l’exploitation en étant connecté avec ce compte.
 3. Revenir au premier compte et afficher ses listes : les enregistrements du second compte n’y apparaissent pas.
-4. Présenter les tests d’API qui demandent, modifient ou suppriment des identifiants étrangers et vérifient un 404 ainsi que la conservation des données.
+4. Présenter les tests qui demandent, modifient ou suppriment des identifiants étrangers et vérifient un 404 ainsi que la conservation des données.
 
 À expliquer : l’API filtre les ressources par propriétaire ; une référence étrangère est également refusée par les Form Requests.
 
-## 3. Ouverture et clôture d’un cycle
+## 3. Rôles et autorisations
+
+1. Promouvoir le compte de démo en administrateur avec `php artisan users:promote-admin test@example.com`.
+2. Depuis un client API authentifié comme cet administrateur, montrer `GET /api/users`, la création d’un Agent/Responsable avec `POST /api/users`, puis l’affectation à une exploitation.
+3. Montrer que les comptes non administrateurs reçoivent 403 sur ces routes ; l’Agent peut consulter les informations opérationnelles de son exploitation et créer des événements techniques, mais pas les modifier ou les supprimer.
+4. Présenter `tests/Feature/Api/RoleAuthorizationTest.php` et le test d’inscription qui refuse l’auto-attribution du rôle Administrateur.
+
+À expliquer : la gestion des comptes est disponible dans l’API protégée par Policy ; les inscriptions publiques commencent avec le rôle Agent sans exploitation. Le parcours d’administration n’a pas encore d’écran Angular dédié.
+
+## 4. Ouverture et clôture d’un cycle
 
 1. Ouvrir un cycle sur un bassin libre avec espèce, effectif et poids initial connus.
 2. Essayer d’ouvrir un second cycle actif sur le même bassin : la validation refuse l’opération.
@@ -30,7 +53,7 @@ Ce parcours montre l’isolation des données, les règles de cycle, l’atomici
 
 À expliquer : le statut et l’effectif ne sont pas librement modifiables depuis le formulaire générique ; la fermeture utilise la route métier dédiée.
 
-## 4. Transaction et journal de stock
+## 5. Transaction et journal de stock
 
 1. Présenter un aliment privé avec un stock connu.
 2. Créer une distribution inférieure au stock disponible et vérifier le nouveau solde.
@@ -40,7 +63,7 @@ Ce parcours montre l’isolation des données, les règles de cycle, l’atomici
 
 À expliquer : la distribution et le mouvement de stock sont enregistrés dans une transaction ; un échec annule l’ensemble de l’opération.
 
-## 5. Qualité de l’eau et carnet sanitaire
+## 6. Qualité de l’eau et carnet sanitaire
 
 1. Ajouter deux prélèvements sur des dates différentes, dont un avec oxygène dissous inférieur à 3 mg/L.
 2. Afficher l’alerte sur ce relevé et la série graphique avec le seuil critique.
@@ -50,7 +73,7 @@ Ce parcours montre l’isolation des données, les règles de cycle, l’atomici
 
 À expliquer : la notification est mise en file d’attente et reste visible dans l’inbox de son propriétaire ; aucun envoi par courriel ou SMS n’est configuré.
 
-## 6. FCR et portée des indicateurs
+## 7. FCR et portée des indicateurs
 
 1. Pour un cycle clôturé, saisir les poids moyens de mortalités et le poids final si des poissons restent.
 2. Afficher le FCR calculé et sa formule dans la fiche.
@@ -60,7 +83,7 @@ Ce parcours montre l’isolation des données, les règles de cycle, l’atomici
 
 À expliquer : le FCR est apparent et ne corrige pas l’humidité de l’aliment ; le coût/kg n’inclut que les dépenses saisies.
 
-## 7. Vérifications automatisées
+## 8. Vérifications automatisées
 
 Depuis la racine du projet :
 
@@ -75,8 +98,8 @@ Depuis `frontend/` :
 npm run build
 ```
 
-Les dernières valeurs consignées sont 78 tests, 612 assertions, Pint réussi et build Angular réussi. Relancer les commandes avant une présentation importante et remplacer ces valeurs par les résultats du jour si la branche a changé.
+Dernière vérification : 84 tests, 635 assertions, Pint réussi, build Angular réussi et 75 routes API. La stack Docker a été reconstruite ; les trois conteneurs sont actifs et la migration des rôles est appliquée.
 
 ## Fin de démonstration
 
-Résumer les fonctions montrées, les protections de propriétaire, les transactions et les limites actuelles. Les rôles, rappels planifiés, services Python et volet riz restent des pistes distinctes à confirmer avec le cahier des charges.
+Résumer les fonctions montrées, les protections de propriétaire, les permissions et les transactions. Les rappels planifiés, services Python et volet riz restent à confirmer ou à cadrer ; le volet riz n’est pas inclus dans la version présentée.
