@@ -38,6 +38,8 @@ Route::middleware(['web', 'auth'])->group(function (): void {
     Route::get('cycles-elevage/{cycle}/finance', [CycleElevageController::class, 'finance']);
     Route::get('cycles-elevage/{cycle}/performance', [CycleElevageController::class, 'performance']);
     Route::get('cycles-elevage/{cycle}/tracabilite', [CycleElevageController::class, 'tracabilite']);
+    Route::post('cycles-elevage/{cycle}/certificat', [CycleElevageController::class, 'scellerCertificat']);
+    Route::post('cycles-elevage/{cycle}/certificat/verifier', [CycleElevageController::class, 'verifierCertificat']);
     Route::get('cycles-elevage/{cycle}/rapport.csv', [CycleElevageController::class, 'rapportCsv']);
     Route::get('cycles-elevage/{cycle}/fcr', [CycleElevageController::class, 'fcr']);
     Route::post('cycles-elevage/{cycle}/fermer', [CycleElevageController::class, 'fermer']);

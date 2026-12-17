@@ -10,7 +10,11 @@ services:
       APP_KEY: ${APP_KEY:-}
       DB_CONNECTION: sqlite
       DB_DATABASE: /var/www/html/storage/app/database.sqlite
+      CRYPTO_SERVICE_URL: http://crypto:8090
       LOG_CHANNEL: stderr
+    depends_on:
+      crypto:
+        condition: service_healthy
     volumes:
       - laravel_data:/var/www/html/storage/app
     restart: unless-stopped
@@ -53,5 +57,24 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  crypto:
+    build:
+      context: ./services/crypto
+      dockerfile: Dockerfile
+    environment:
+      CRYPTO_HOST: 0.0.0.0
+      CRYPTO_PORT: 8090
+      CRYPTO_KEY_DIR: /app/keys
+    volumes:
+      - crypto_keys:/app/keys
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
 volumes:
   laravel_data:
+  crypto_keys:

@@ -103,6 +103,7 @@ class CycleElevage extends Model
             'poids_moyen_depart_g' => 'decimal:2',
             'poids_moyen_fin_g' => 'decimal:2',
             'densite_alevins_m2' => 'decimal:2',
+            'certificat_scelle_at' => 'datetime',
         ];
     }
 }

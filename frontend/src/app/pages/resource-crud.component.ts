@@ -16,7 +16,9 @@ type CycleTraceability = {
   date_debut: string;
   effectif_depart: number;
   recoltes: { id: number; date_recolte: string; type: string; quantite_kg: number; nombre_poissons: number | null; ventes: { id: number; date_vente: string; client_nom: string; quantite_kg: number; montant_total: number; statut: string; numero_facture: string | null }[] }[];
+  certificat?: { sha256: string; signature_hex: string; key_id: string; algorithm: string; scelle_at: string } | null;
 };
+type CertificateVerification = { valid: boolean; algorithm: string; sha256_actuel: string | null; sha256_scelle: string; scelle_at: string | null };
 type CycleFcr = { cycle_id: number; fcr: number | null; aliment_distribue_kg: number; gain_biomasse_kg: number | null; disponible: boolean; raisons_indisponibilite: string[] };
 type CyclePerformance = { effectif_depart: number; mortalites_declarees: number; taux_mortalite_pourcent: number | null };
 
@@ -585,6 +587,44 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
               } @else {
                 <div class="empty">Aucune récolte enregistrée pour ce cycle.</div>
               }
+
+              <div class="crypto-seal-box">
+                <div class="crypto-seal-head">
+                  <div>
+                    <strong>Certificat d’intégrité cryptographique (Python)</strong>
+                    <p class="muted">Empreinte SHA-256 et signature HMAC-SHA256 implémentées from scratch sur les données de traçabilité.</p>
+                  </div>
+                  <div class="heading-actions">
+                    <button class="button secondary" type="button" [disabled]="sealing" (click)="sealCertificate()">
+                      {{ sealing ? 'Scellement…' : (traceability.certificat ? 'Re-sceller' : 'Sceller la traçabilité') }}
+                    </button>
+                    @if (traceability.certificat) {
+                      <button class="button primary" type="button" [disabled]="verifying" (click)="verifyCertificate()">
+                        {{ verifying ? 'Vérification…' : 'Vérifier l’intégrité' }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                @if (traceability.certificat; as cert) {
+                  <div class="crypto-meta">
+                    <div><span>Algorithme</span><strong>{{ cert.algorithm }}</strong></div>
+                    <div><span>Empreinte SHA-256</span><code>{{ cert.sha256 }}</code></div>
+                    <div><span>Scellé le</span><strong>{{ cert.scelle_at }}</strong></div>
+                  </div>
+                }
+                @if (certVerification; as check) {
+                  <div class="alert" [class.stock-alert]="check.valid" role="status" style="margin-top: 12px">
+                    @if (check.valid) {
+                      <strong>Intégrité vérifiée :</strong> aucune modification détectée depuis le scellement.
+                    } @else {
+                      <strong>Alerte d’intégrité :</strong> les données de traçabilité ont été modifiées depuis le scellement (empreinte actuelle : {{ check.sha256_actuel }}).
+                    }
+                  </div>
+                }
+                @if (certError) {
+                  <div class="alert" role="alert" style="margin-top: 12px">{{ certError }}</div>
+                }
+              </div>
             }
           </section>
 
@@ -712,6 +752,10 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
   fcrBusy = false;
   basinCycles: Row[] = [];
   basinCyclesBusy = false;
+  sealing = false;
+  verifying = false;
+  certVerification: CertificateVerification | null = null;
+  certError = '';
 
   get activeBasinCycle(): Row | null {
     return this.basinCycles.find((cycle) => cycle['statut'] === 'en_cours') ?? null;
@@ -779,6 +823,10 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
     this.fcrBusy = false;
     this.basinCycles = [];
     this.basinCyclesBusy = false;
+    this.sealing = false;
+    this.verifying = false;
+    this.certVerification = null;
+    this.certError = '';
 
     if (this.resource!.slug === 'cycles-elevage') {
       this.consumptionBusy = true;
@@ -851,6 +899,43 @@ export class ResourceDetailComponent extends ResourcePage implements OnInit {
   }
 
   printReport(): void { window.print(); }
+
+  sealCertificate(): void {
+    if (!this.row || this.sealing || !this.traceability) return;
+    this.sealing = true;
+    this.certError = '';
+    this.certVerification = null;
+    this.http.post<NonNullable<CycleTraceability['certificat']>>(`/api/cycles-elevage/${this.row.id}/certificat`, {}).subscribe({
+      next: cert => {
+        if (this.traceability) this.traceability.certificat = cert;
+        this.sealing = false;
+        this.cdr.markForCheck();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.sealing = false;
+        this.certError = e.error?.message || 'Service cryptographique Python indisponible (démarrez python3 services/crypto/app.py).';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  verifyCertificate(): void {
+    if (!this.row || this.verifying) return;
+    this.verifying = true;
+    this.certError = '';
+    this.http.post<CertificateVerification>(`/api/cycles-elevage/${this.row.id}/certificat/verifier`, {}).subscribe({
+      next: result => {
+        this.certVerification = result;
+        this.verifying = false;
+        this.cdr.markForCheck();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.verifying = false;
+        this.certError = e.error?.message || 'Impossible de vérifier le certificat auprès du service Python.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
 
   remove(): void {
     if (!this.row || !window.confirm(`Supprimer cet élément ?`)) return;

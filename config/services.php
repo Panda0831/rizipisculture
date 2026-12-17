@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'crypto' => [
+        'url' => env('CRYPTO_SERVICE_URL', 'http://127.0.0.1:8090'),
+        'timeout' => (int) env('CRYPTO_SERVICE_TIMEOUT', 5),
+    ],
+
 ];

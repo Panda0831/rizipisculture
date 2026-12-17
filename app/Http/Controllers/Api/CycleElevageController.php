@@ -8,6 +8,7 @@ use App\Http\Requests\Api\FermerCycleElevageRequest;
 use App\Models\CycleElevage;
 use App\Models\DistributionAliment;
 use App\Models\User;
+use App\Services\CryptoService;
 use App\Services\CyclePerformanceService;
 use App\Services\DashboardCache;
 use App\Services\FcrService;
@@ -95,6 +96,80 @@ class CycleElevageController extends ApiResourceController
     {
         abort_unless($request->user()->canManage(), 403);
         $record = $this->query($request->user())->with(['bassin:id,nom', 'espece:id,nom_commun'])->findOrFail($cycle);
+        $payload = $this->traceabilityPayload($record);
+
+        return response()->json([
+            ...$payload,
+            'certificat' => $record->certificat_sha256 ? [
+                'sha256' => $record->certificat_sha256,
+                'signature_hex' => $record->certificat_signature,
+                'key_id' => $record->certificat_key_id,
+                'algorithm' => $record->certificat_algorithm,
+                'scelle_at' => $record->certificat_scelle_at?->toIso8601String(),
+            ] : null,
+        ]);
+    }
+
+    public function scellerCertificat(Request $request, int $cycle, CryptoService $crypto): JsonResponse
+    {
+        abort_unless($request->user()->canManage(), 403);
+        $record = $this->query($request->user())->with(['bassin:id,nom', 'espece:id,nom_commun'])->findOrFail($cycle);
+        $payload = $this->traceabilityPayload($record);
+
+        try {
+            $signed = $crypto->sign($payload);
+        } catch (\RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 503);
+        }
+
+        $record->forceFill([
+            'certificat_sha256' => $signed['sha256'],
+            'certificat_signature' => $signed['signature_hex'],
+            'certificat_key_id' => $signed['key_id'],
+            'certificat_algorithm' => $signed['algorithm'],
+            'certificat_scelle_at' => now(),
+        ])->save();
+
+        return response()->json([
+            'sha256' => $record->certificat_sha256,
+            'signature_hex' => $record->certificat_signature,
+            'key_id' => $record->certificat_key_id,
+            'algorithm' => $record->certificat_algorithm,
+            'scelle_at' => $record->certificat_scelle_at?->toIso8601String(),
+        ]);
+    }
+
+    public function verifierCertificat(Request $request, int $cycle, CryptoService $crypto): JsonResponse
+    {
+        abort_unless($request->user()->canManage(), 403);
+        $record = $this->query($request->user())->with(['bassin:id,nom', 'espece:id,nom_commun'])->findOrFail($cycle);
+
+        if (! $record->certificat_signature || ! $record->certificat_sha256) {
+            return response()->json([
+                'message' => 'Ce cycle ne possède pas encore de certificat scellé.',
+            ], 422);
+        }
+
+        $payload = $this->traceabilityPayload($record);
+
+        try {
+            $verified = $crypto->verify($payload, $record->certificat_signature);
+        } catch (\RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 503);
+        }
+
+        return response()->json([
+            'valid' => (bool) ($verified['valid'] ?? false),
+            'algorithm' => $verified['algorithm'] ?? $record->certificat_algorithm,
+            'sha256_actuel' => $verified['sha256'] ?? null,
+            'sha256_scelle' => $record->certificat_sha256,
+            'scelle_at' => $record->certificat_scelle_at?->toIso8601String(),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function traceabilityPayload(CycleElevage $record): array
+    {
         $harvests = $record->recoltes()
             ->with(['ventes' => fn ($query) => $query->select([
                 'id', 'recolte_id', 'date_vente', 'client_nom', 'quantite_kg', 'montant_total', 'statut', 'numero_facture',
@@ -103,7 +178,7 @@ class CycleElevageController extends ApiResourceController
             ->orderBy('id')
             ->get(['id', 'cycle_elevage_id', 'date_recolte', 'type', 'quantite_kg', 'nombre_poissons']);
 
-        return response()->json([
+        return [
             'cycle_id' => (int) $record->id,
             'bassin' => $record->bassin->nom,
             'espece' => $record->espece->nom_commun,
@@ -123,9 +198,9 @@ class CycleElevageController extends ApiResourceController
                     'montant_total' => (float) $sale->montant_total,
                     'statut' => $sale->statut,
                     'numero_facture' => $sale->numero_facture,
-                ])->values(),
-            ])->values(),
-        ]);
+                ])->values()->all(),
+            ])->values()->all(),
+        ];
     }
 
     public function rapportCsv(Request $request, int $cycle)
