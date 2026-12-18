@@ -4,7 +4,7 @@ import unittest
 import urllib.request
 from http.server import ThreadingHTTPServer
 
-from app import CryptoEngine, hmac_sha256_hex, make_handler, sha256_hex
+from app import ALGORITHM, CryptoEngine, make_handler
 
 
 class CryptoServiceTest(unittest.TestCase):
@@ -30,45 +30,69 @@ class CryptoServiceTest(unittest.TestCase):
         with urllib.request.urlopen(req, timeout=5) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    def test_sha256_nist_vectors(self) -> None:
-        self.assertEqual(
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-            sha256_hex(b""),
-        )
-        self.assertEqual(
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-            sha256_hex(b"abc"),
-        )
-        # RFC 4231 Test Case 2: HMAC-SHA256("Jefe", "what do ya want for nothing?")
-        self.assertEqual(
-            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
-            hmac_sha256_hex(b"Jefe", b"what do ya want for nothing?"),
-        )
-
-    def test_sign_and_verify_detects_tampering(self) -> None:
+    def test_aes_gcm_encrypts_payload_and_verifies_unchanged_data(self) -> None:
         health = self._request("GET", "/health")
         self.assertEqual("ok", health["status"])
+        self.assertEqual(ALGORITHM, health["algorithm"])
 
-        payload = {"cycle_id": 7, "recoltes": [{"quantite_kg": 120.5}], "ventes": [{"montant_total": 900000}]}
-        signed = self._request("POST", "/sign", {"payload": payload})
-        self.assertEqual("HMAC-SHA256 (from scratch)", signed["algorithm"])
-        self.assertEqual(64, len(signed["sha256"]))
-        self.assertEqual(64, len(signed["signature_hex"]))
+        payload = {
+            "cycle_id": 7,
+            "recoltes": [{"quantite_kg": 120.5}],
+            "ventes": [{"montant_total": 900000}],
+        }
+        sealed = self._request("POST", "/encrypt", {"payload": payload})
+        self.assertEqual(ALGORITHM, sealed["algorithm"])
+        self.assertEqual(64, len(sealed["sha256"]))
+        self.assertTrue(sealed["ciphertext"])
+        self.assertTrue(sealed["nonce"])
+        self.assertTrue(sealed["tag"])
 
         verified = self._request("POST", "/verify", {
             "payload": payload,
-            "signature_hex": signed["signature_hex"],
+            "ciphertext": sealed["ciphertext"],
+            "nonce": sealed["nonce"],
+            "tag": sealed["tag"],
         })
         self.assertTrue(verified["valid"])
-        self.assertEqual(signed["sha256"], verified["sha256"])
+        self.assertEqual(sealed["sha256"], verified["sha256_actuel"])
+        self.assertEqual(sealed["sha256"], verified["sha256_scelle"])
 
-        tampered = {"cycle_id": 7, "recoltes": [{"quantite_kg": 121.0}], "ventes": [{"montant_total": 900000}]}
-        rejected = self._request("POST", "/verify", {
-            "payload": tampered,
-            "signature_hex": signed["signature_hex"],
+    def test_aes_gcm_detects_changed_payload_and_ciphertext(self) -> None:
+        payload = {"cycle_id": 7, "effectif": 42}
+        sealed = self._request("POST", "/encrypt", {"payload": payload})
+
+        changed_payload = self._request("POST", "/verify", {
+            "payload": {"cycle_id": 7, "effectif": 41},
+            "ciphertext": sealed["ciphertext"],
+            "nonce": sealed["nonce"],
+            "tag": sealed["tag"],
         })
-        self.assertFalse(rejected["valid"])
-        self.assertNotEqual(signed["sha256"], rejected["sha256"])
+        self.assertFalse(changed_payload["valid"])
+        self.assertNotEqual(sealed["sha256"], changed_payload["sha256_actuel"])
+
+        ciphertext = sealed["ciphertext"]
+        replacement = "A" if ciphertext[0] != "A" else "B"
+        changed_ciphertext = self._request("POST", "/verify", {
+            "payload": payload,
+            "ciphertext": replacement + ciphertext[1:],
+            "nonce": sealed["nonce"],
+            "tag": sealed["tag"],
+        })
+        self.assertFalse(changed_ciphertext["valid"])
+
+        tag = sealed["tag"]
+        replacement = "A" if tag[0] != "A" else "B"
+        changed_tag = self._request("POST", "/verify", {
+            "payload": payload,
+            "ciphertext": sealed["ciphertext"],
+            "nonce": sealed["nonce"],
+            "tag": replacement + tag[1:],
+        })
+        self.assertFalse(changed_tag["valid"])
+
+    def test_engine_requires_a_256_bit_key(self) -> None:
+        with self.assertRaises(ValueError):
+            CryptoEngine(b"too short")
 
 
 if __name__ == "__main__":

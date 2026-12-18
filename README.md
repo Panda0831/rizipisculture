@@ -7,7 +7,7 @@ alimentation, mortalités, qualité de l'eau, traitements, récoltes et ventes. 
 ## État vérifié
 
 Vérification effectuée le 17/12/2026. Le détail du suivi se trouve dans [`todo.md`](todo.md)
-et le backlog fonctionnel général dans [`../BACKLOG.md`](../BACKLOG.md).
+et le backlog produit reformulé en user stories dans [`BACKLOG.md`](BACKLOG.md).
 
 - Laravel fournit une API CRUD authentifiée pour 12 ressources métier ; l'authentification
   utilisée par Angular est la session Laravel avec cookie XSRF.
@@ -203,4 +203,4 @@ Les dernières exécutions sont consignées dans [`todo.md`](todo.md).
 - [`MCD_MLD.md`](MCD_MLD.md) — modèle conceptuel et logique des données.
 - [`modele_impl.md`](modele_impl.md) — spécification des modèles Eloquent.
 - [`todo.md`](todo.md) — tâches et état vérifié du dépôt.
-- [`../BACKLOG.md`](../BACKLOG.md) — backlog produit et priorités.
+- [`BACKLOG.md`](BACKLOG.md) — backlog produit et user stories.

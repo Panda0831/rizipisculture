@@ -1,7 +1,7 @@
 # Suivi du projet — Rizipisciculture
 
 > État vérifié le 17/12/2026 à partir du code, des routes et des suites automatisées.
-> Backlog fonctionnel de référence : [`../BACKLOG.md`](../BACKLOG.md). Les cases cochées
+> Backlog fonctionnel de référence : [`BACKLOG.md`](BACKLOG.md). Les cases cochées
 > correspondent à une fonctionnalité repérée dans le dépôt ; les validations exécutées
 > pendant cette revue sont indiquées séparément.
 

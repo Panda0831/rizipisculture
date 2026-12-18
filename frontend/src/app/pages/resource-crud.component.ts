@@ -16,7 +16,7 @@ type CycleTraceability = {
   date_debut: string;
   effectif_depart: number;
   recoltes: { id: number; date_recolte: string; type: string; quantite_kg: number; nombre_poissons: number | null; ventes: { id: number; date_vente: string; client_nom: string; quantite_kg: number; montant_total: number; statut: string; numero_facture: string | null }[] }[];
-  certificat?: { sha256: string; signature_hex: string; key_id: string; algorithm: string; scelle_at: string } | null;
+  certificat?: { sha256: string; key_id: string; algorithm: string; scelle_at: string; legacy: boolean } | null;
 };
 type CertificateVerification = { valid: boolean; algorithm: string; sha256_actuel: string | null; sha256_scelle: string; scelle_at: string | null };
 type CycleFcr = { cycle_id: number; fcr: number | null; aliment_distribue_kg: number; gain_biomasse_kg: number | null; disponible: boolean; raisons_indisponibilite: string[] };
@@ -630,13 +630,13 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
                 <div class="crypto-seal-head">
                   <div>
                     <strong>Certificat d’intégrité cryptographique (Python)</strong>
-                    <p class="muted">Empreinte SHA-256 et signature HMAC-SHA256 implémentées from scratch sur les données de traçabilité.</p>
+                    <p class="muted">Snapshot de traçabilité chiffré et authentifié avec AES-256-GCM.</p>
                   </div>
                   <div class="heading-actions">
                     <button class="button secondary" type="button" [disabled]="sealing" (click)="sealCertificate()">
                       {{ sealing ? 'Scellement…' : (traceability.certificat ? 'Re-sceller' : 'Sceller la traçabilité') }}
                     </button>
-                    @if (traceability.certificat) {
+                    @if (traceability.certificat && !traceability.certificat.legacy) {
                       <button class="button primary" type="button" [disabled]="verifying" (click)="verifyCertificate()">
                         {{ verifying ? 'Vérification…' : 'Vérifier l’intégrité' }}
                       </button>
@@ -649,6 +649,9 @@ export class ResourceFormComponent extends ResourcePage implements OnInit {
                     <div><span>Empreinte SHA-256</span><code>{{ cert.sha256 }}</code></div>
                     <div><span>Scellé le</span><strong>{{ cert.scelle_at }}</strong></div>
                   </div>
+                  @if (cert.legacy) {
+                    <p class="muted finance-note">Ancien certificat HMAC : rescellez la traçabilité pour passer au format AES-256-GCM.</p>
+                  }
                 }
                 @if (certVerification; as check) {
                   <div class="alert" [class.stock-alert]="check.valid" role="status" style="margin-top: 12px">

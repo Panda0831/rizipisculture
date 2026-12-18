@@ -10,17 +10,23 @@ use RuntimeException;
 class CryptoService
 {
     /** @param array<string, mixed> $payload */
-    public function sign(array $payload): array
+    public function encrypt(array $payload): array
     {
-        return $this->post('/sign', ['payload' => $payload]);
+        return $this->post('/encrypt', ['payload' => $payload]);
     }
 
     /** @param array<string, mixed> $payload */
-    public function verify(array $payload, string $signatureHex): array
-    {
+    public function verify(
+        array $payload,
+        string $ciphertext,
+        string $nonce,
+        string $tag,
+    ): array {
         return $this->post('/verify', [
             'payload' => $payload,
-            'signature_hex' => $signatureHex,
+            'ciphertext' => $ciphertext,
+            'nonce' => $nonce,
+            'tag' => $tag,
         ]);
     }
 
@@ -45,7 +51,7 @@ class CryptoService
             return $json;
         } catch (ConnectionException|RequestException $exception) {
             throw new RuntimeException(
-                'Service cryptographique Python indisponible : vérifiez que services/crypto/app.py est démarré.',
+                'Service AES Python indisponible : vérifiez que services/crypto/app.py est démarré.',
                 503,
                 $exception,
             );
